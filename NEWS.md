@@ -28,6 +28,11 @@
   `plot()` is the main interface; `plot_irfs()` remains, with the same
   arguments, and the 0.2.0 arguments `probs` (a single band) and `mfrow`
   still work.
+* New `hyper()` extracts the Empirical Bayes hyperparameters of a fit (the
+  same `"acpbvar_hyper"` object returned by `optim_hyper()`), and
+  `as.data.frame()` turns impulse responses into a long data frame with the
+  posterior mean and quantiles by variable, shock and horizon, or every draw
+  with `draws = TRUE`.
 * Console output restyled with a common layout (header, aligned fields and
   tables, a hint on the next step), using the cli package (new dependency).
 * `print()` on impulse responses counted the horizons `0, ..., H` as `H`

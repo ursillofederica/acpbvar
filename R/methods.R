@@ -167,7 +167,7 @@ print.acpbvar_irf <- function(x, ...) {
                                   d[3], " shocks x ", d[4], " accepted draws"))
     if (!is.null(dn[[1]])) out_line("Variables", paste(dn[[1]], collapse = ", "))
     if (!is.null(dn[[3]])) out_line("Shocks", paste(dn[[3]], collapse = ", "))
-    out_next("summary() for quantiles by horizon", "plot() for the figures")
+    out_next("summary() for quantiles by horizon", "plot() for the figures", "as.data.frame() for a table")
     invisible(x)
 }
 

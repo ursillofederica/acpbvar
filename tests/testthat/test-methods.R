@@ -122,3 +122,30 @@ test_that("plot layouts, bands and legend options run and restore the graphics s
     expect_error(plot(irfs, layout = "grid"), "should be one of")
     expect_error(plot(irfs, legend = NA), "`legend`")
 })
+
+test_that("hyper() returns the Empirical Bayes hyperparameters of the fit", {
+    h <- hyper(post)
+    expect_s3_class(h, "acpbvar_hyper")
+    expect_equal(h$kappa1, unname(post$spec$kappa["kappa1"]))
+    expect_equal(h$log_ml, post$spec$log_ml)
+    expect_output(print(h), "kappa1")
+})
+
+test_that("as.data.frame() on impulse responses matches the array", {
+    df <- as.data.frame(irfs)
+    a  <- unclass(irfs)
+    d  <- dim(a)
+    expect_equal(nrow(df), d[1] * d[2] * d[3])
+    expect_named(df, c("variable", "shock", "horizon", "mean", "q5", "q16", "q50", "q84", "q95"))
+    r <- df[df$variable == dimnames(a)[[1]][2] & df$shock == dimnames(a)[[3]][3] & df$horizon == 4, ]
+    expect_equal(r$mean, mean(a[2, 5, 3, ]))
+    expect_equal(r$q16, unname(quantile(a[2, 5, 3, ], 0.16)))
+    expect_equal(levels(df$shock), dimnames(a)[[3]])
+    dm <- as.data.frame(irfs, shocks = "monetary", vars = 1, probs = 0.5)
+    expect_equal(nrow(dm), d[2]); expect_named(dm, c("variable", "shock", "horizon", "mean", "q50"))
+    dd <- as.data.frame(irfs, draws = TRUE)
+    expect_equal(nrow(dd), length(a))
+    s <- dd[dd$variable == dimnames(a)[[1]][3] & dd$shock == dimnames(a)[[3]][1] & dd$horizon == 2 & dd$draw == 7, ]
+    expect_equal(s$value, a[3, 3, 1, 7])
+    expect_error(as.data.frame(irfs, probs = c(0.9, 0.1)), "increasing")
+})
