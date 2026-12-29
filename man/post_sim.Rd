@@ -17,8 +17,11 @@ post_sim(
 )
 }
 \arguments{
-\item{Y}{A \verb{T x n} numeric matrix of observations on the endogenous
-variables.}
+\item{Y}{The observations on the endogenous variables, \verb{T x n}, one
+column per variable: a numeric matrix, a data frame with numeric
+columns, or a multivariate time series (\code{ts}). Row names (for example
+dates) and the time attributes of a \code{ts} are kept and returned by
+\code{\link[=fitted]{fitted()}} and \code{\link[=residuals]{residuals()}}.}
 
 \item{p}{VAR lag order.}
 
@@ -37,7 +40,8 @@ Supplement, Section 2), as in the replication code of Chan's empirical
 application. Passed to \code{\link[=build_prior_asym]{build_prior_asym()}} and \code{\link[=optim_hyper]{optim_hyper()}}.}
 
 \item{var_names}{Optional character vector of variable names of length
-\code{n}. Stored in the returned spec.}
+\code{n}. Default: the column names of \code{Y}, if any. Stored in the returned
+spec and used by all printed output and figures.}
 
 \item{seed}{Optional integer seed passed to \code{\link[=set.seed]{set.seed()}} before drawing.}
 

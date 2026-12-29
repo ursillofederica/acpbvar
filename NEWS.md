@@ -50,6 +50,16 @@
   likelihood around the Empirical Bayes hyperparameters and profiles of
   `kappa1` and `kappa2`, relative to the optimum, with a warning if the grid
   finds a higher value than the optimiser.
+* `post_sim()` and `build_yX()` accept a data frame with numeric columns or
+  a multivariate time series, besides a matrix; variable names default to
+  the column names of `Y`. `fitted()` and `residuals()` return a time series
+  starting `p` periods after `Y`, or keep the row names (for example dates).
+* `sign_restrict()` gains `seed`, as in `post_sim()`; its `verbose` summary
+  is written in plain words (accepted draws, rotations tried per accepted
+  draw against the limit, dropped draws, a note when `max_tries` is close to
+  binding).
+* Fixed: the `verbose` summary of `sign_restrict()` stopped with an error
+  when the median number of rotations per accepted draw was not an integer.
 * New `hyper()` extracts the Empirical Bayes hyperparameters of a fit (the
   same `"acpbvar_hyper"` object returned by `optim_hyper()`), and
   `as.data.frame()` turns impulse responses into a long data frame with the

@@ -135,3 +135,22 @@ test_that("sufficient statistics leave the marginal likelihood unchanged", {
                                             suff = suff_stats(d$y_list, d$X_list)))
     }
 })
+
+test_that("data frame and ts input give the same fit and keep names and dates", {
+    Y  <- sim$Y
+    pm <- post_sim(Y, p = 2L, R = 10L, seed = 4, verbose = FALSE)
+    expect_equal(pm$spec$var_names, colnames(Y))                     # names from the columns by default
+    df <- as.data.frame(Y); rownames(df) <- format(seq(as.Date("2000-01-01"), by = "month", length.out = nrow(Y)))
+    pd <- post_sim(df, p = 2L, R = 10L, seed = 4, verbose = FALSE)
+    expect_equal(pd$samples, pm$samples)
+    expect_equal(rownames(residuals(pd)), utils::tail(rownames(df), nrow(Y) - 2))
+    yt <- stats::ts(Y, start = c(2000, 1), frequency = 12)
+    pt <- post_sim(yt, p = 2L, R = 10L, seed = 4, verbose = FALSE)
+    expect_equal(pt$samples, pm$samples)
+    u <- residuals(pt)
+    expect_true(stats::is.ts(u))
+    expect_equal(stats::start(u), c(2000, 3))
+    expect_equal(unclass(yt - fitted(pt) - u)[, 1], rep(0, nrow(Y) - 2), ignore_attr = TRUE)  # aligned by date
+    expect_null(rownames(residuals(pm)))
+    expect_equal(build_yX(yt, 2L)$X_list, build_yX(Y, 2L)$X_list)
+})

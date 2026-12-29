@@ -3,9 +3,36 @@
 # received, and omits the internal call (call. = FALSE) so that the user reads
 # a single sentence.
 
+# Accept a numeric matrix, a data frame with numeric columns, or a (multivariate)
+# time series; return the numeric matrix and the time information that
+# fitted() and residuals() use to keep the dates (internal)
+as_Y <- function(Y, fun = "post_sim") {
+    time <- list(tsp = NULL, rownames = NULL)
+    if (stats::is.ts(Y)) {
+        time$tsp <- stats::tsp(Y)
+        Y <- unclass(Y)
+        attr(Y, "tsp") <- NULL
+        if (is.null(dim(Y))) Y <- matrix(Y, ncol = 1)
+    } else if (is.data.frame(Y)) {
+        num <- vapply(Y, is.numeric, logical(1))
+        if (!all(num))
+            stop("`Y` has non-numeric columns: ", paste(names(Y)[!num], collapse = ", "),
+                 ". Keep only the variables of the VAR (dates can go in the row names).", call. = FALSE)
+        rn <- attr(Y, "row.names")
+        if (is.character(rn)) time$rownames <- rn
+        Y <- as.matrix(Y)
+        rownames(Y) <- NULL
+    } else if (is.matrix(Y) && !is.null(rownames(Y))) {
+        time$rownames <- rownames(Y)
+    }
+    check_Y(Y, fun = fun, min_cols = if (fun == "post_sim") 2L else 1L)
+    list(Y = Y, time = time)
+}
+
 check_Y <- function(Y, min_cols = 2L, fun = "post_sim") {
     if (!is.matrix(Y) || !is.numeric(Y))
-        stop("`Y` must be a numeric matrix (T x n), one column per variable.", call. = FALSE)
+        stop("`Y` must be a numeric matrix (T x n), a data frame with numeric columns, or a ",
+             "multivariate time series, one column per variable.", call. = FALSE)
     if (ncol(Y) < min_cols)
         stop("`Y` must have at least ", min_cols, " columns; got ", ncol(Y), ".", call. = FALSE)
     if (anyNA(Y) || any(!is.finite(Y)))

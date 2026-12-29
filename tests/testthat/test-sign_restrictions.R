@@ -126,3 +126,28 @@ test_that("verbose sign_restrict prints the summary but no progress bar outside 
     expect_false(any(grepl("|====", out, fixed = TRUE)))
     expect_true(any(grepl("Accepted", out)))
 })
+
+test_that("seed makes sign_restrict reproducible and verbose prints a plain summary", {
+    sim  <- simulate_var_example(n_obs = 150, seed = 2)
+    post <- post_sim(sim$Y, p = 1L, R = 60L, seed = 1, verbose = FALSE)
+    S    <- rbind(c(1, -1, 0), c(1, 1, 0), c(-1, -1, 1))
+    a1 <- sign_restrict(post, S, max_tries = 500L, seed = 11, verbose = FALSE)
+    a2 <- sign_restrict(post, S, max_tries = 500L, seed = 11, verbose = FALSE)
+    expect_identical(a1, a2)
+    expect_error(sign_restrict(post, S, seed = "a", verbose = FALSE), "`seed`")
+    out <- capture.output(sign_restrict(post, S, max_tries = 500L, seed = 11))
+    expect_true(any(grepl("Accepted .* of 60 posterior draws", out)))
+    expect_true(any(grepl("tried per accepted draw: median", out)))
+    expect_false(any(grepl("per-flip", out)))
+})
+
+test_that("verbose summary works when the median of the tries is not an integer", {
+    # in 0.2.0 sprintf("%d") failed on a median such as 8.5
+    sim  <- simulate_var_example(n_obs = 200, seed = 42)
+    post <- post_sim(sim$Y, p = 2L, R = 300L, seed = 1, verbose = FALSE)
+    S    <- rbind(c(1, -1, 0), c(1, 1, 0), c(-1, -1, 1))
+    expect_warning(out <- capture.output(acc <- sign_restrict(post, S, max_tries = 20L, seed = 7)), "dropped")
+    expect_false(stats::median(attr(acc, "n_tries")) == round(stats::median(attr(acc, "n_tries"))))
+    expect_true(any(grepl("median 8.5", out)))
+    expect_true(any(grepl("consider increasing", out)))
+})

@@ -81,6 +81,9 @@ check_sign <- function(impact, S, n_id, tol = 1e-12) {
 #' @param verbose Logical; print an acceptance summary and, in interactive
 #'   sessions, a progress bar (which `options(acpbvar.progress = FALSE)` turns
 #'   off globally).
+#' @param seed Optional integer seed passed to [set.seed()] before drawing the
+#'   rotations, as in [post_sim()]. Default `NULL` leaves the random number
+#'   generator as it is.
 #'
 #' @return A list of length equal to the number of accepted draws; each entry
 #'   contains `draw_id`, `impact`, `Q`, `B_rf`, `Sigma_rf`.
@@ -123,7 +126,7 @@ check_sign <- function(impact, S, n_id, tol = 1e-12) {
 #' @export
 sign_restrict <- function(post, S, n_id = nrow(S), horizons = 0L,
                           method = c("per_draw", "joint"),
-                          max_tries = 10000, verbose = TRUE, mcmc){
+                          max_tries = 10000, verbose = TRUE, seed = NULL, mcmc){
 
     if (!missing(mcmc)) {
         warning("Argument `mcmc` is deprecated; use `post` instead.", call. = FALSE)
@@ -139,6 +142,10 @@ sign_restrict <- function(post, S, n_id = nrow(S), horizons = 0L,
     check_count(max_tries, "max_tries", min = 1L)
     if (!is.logical(verbose) || length(verbose) != 1 || is.na(verbose))
         stop("`verbose` must be TRUE or FALSE.", call. = FALSE)
+    if (!is.null(seed)) {
+        check_count(seed, "seed", min = -.Machine$integer.max, max = .Machine$integer.max)
+        set.seed(seed)
+    }
     # joint accept-reject (Chan 2022, replication code): one rotation per posterior draw
     if (method == "joint") max_tries <- 1L
 
@@ -225,24 +232,25 @@ sign_restrict <- function(post, S, n_id = nrow(S), horizons = 0L,
     }
 
     if (verbose) {
+        # plain-words summary of the run
+        n_acc <- length(accepted)
+        if (show_pb) cat("\n")
+        out_header("acpbvar sign restrictions", "sign_restrict()")
         if (method == "joint") {
-            cat(sprintf("\nJoint accept-reject: %d of %d posterior draws accepted (%.1f%%)\n",
-                        length(accepted), R_tot, 100 * length(accepted) / R_tot))
+            out_line("Accepted", sprintf("%d of %d posterior draws (%.1f%%), one candidate rotation per draw",
+                                         n_acc, R_tot, 100 * n_acc / R_tot))
         } else {
-            cat(sprintf("\nAccepted %d / %d draws (%.1f%%); %d draws dropped after %d tries\n",
-                        length(accepted), R_tot, 100 * length(accepted) / R_tot,
-                        length(failed), max_tries))
+            out_line("Accepted", sprintf("%d of %d posterior draws (%.1f%%)", n_acc, R_tot, 100 * n_acc / R_tot))
+            if (n_acc > 0)
+                out_line("Rotations", sprintf("tried per accepted draw: median %s, mean %.1f, max %d (limit %d)",
+                                              format(stats::median(n_tries_v)), mean(n_tries_v),
+                                              as.integer(max(n_tries_v)), as.integer(max_tries)))
+            if (length(failed) > 0)
+                out_line("Dropped", sprintf("%d draws with no admissible rotation within max_tries", length(failed)))
+            if (n_acc > 0 && max(n_tries_v) > max_tries / 2)
+                out_note("The most demanding draw used more than half of max_tries: consider increasing it.")
         }
-        if (method == "per_draw" && length(n_tries_v) > 0) {
-            cat(sprintf("Q draws per acceptance: mean=%.1f, median=%d, max=%d\n",
-                        mean(n_tries_v), stats::median(n_tries_v), max(n_tries_v)))
-            # Implied per-Q acceptance rate (accounting for sign flips)
-            p_per_flip <- 1 - (1 - 1/mean(n_tries_v))^(1/length(flip_list))
-            cat(sprintf("Implied per-flip prob: %.6f  (per-Q prob: %.4f)\n",
-                        p_per_flip, 1/mean(n_tries_v)))
-        }
-
-
+        out_next("summary()", "plot()", "collect_irfs()")
     }
 
     if (method == "per_draw" && length(failed) > 0){

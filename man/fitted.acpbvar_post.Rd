@@ -25,7 +25,9 @@ over the draws.}
 \item{form}{For \code{residuals()}: \code{"reduced"} (default) or \code{"structural"}.}
 }
 \value{
-A \verb{TT x n} matrix, one column per variable.
+A \verb{TT x n} matrix, one column per variable. If \code{Y} was a time
+series, a time series starting \code{p} periods after \code{Y}; if \code{Y} had row
+names (for example dates), the last \code{TT} of them as row names.
 }
 \description{
 \code{fitted()} returns the fitted values of the reduced-form VAR,

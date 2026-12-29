@@ -5,8 +5,11 @@
 #' tightness via Empirical Bayes, constructs the asymmetric prior, and runs
 #' draws `R` independent posterior samples, equation by equation.
 #'
-#' @param Y A `T x n` numeric matrix of observations on the endogenous
-#'   variables.
+#' @param Y The observations on the endogenous variables, `T x n`, one
+#'   column per variable: a numeric matrix, a data frame with numeric
+#'   columns, or a multivariate time series (`ts`). Row names (for example
+#'   dates) and the time attributes of a `ts` are kept and returned by
+#'   [fitted()] and [residuals()].
 #' @param p VAR lag order.
 #' @param R Number of posterior draws to retain.
 #' @param kappa3 Intercept prior variance, passed to [build_prior_asym()].
@@ -19,7 +22,8 @@
 #'   Supplement, Section 2), as in the replication code of Chan's empirical
 #'   application. Passed to [build_prior_asym()] and [optim_hyper()].
 #' @param var_names Optional character vector of variable names of length
-#'   `n`. Stored in the returned spec.
+#'   `n`. Default: the column names of `Y`, if any. Stored in the returned
+#'   spec and used by all printed output and figures.
 #' @param seed Optional integer seed passed to [set.seed()] before drawing.
 #' @param verbose Logical; show a progress bar while drawing (interactive
 #'   sessions only). Default `TRUE`.
@@ -49,7 +53,9 @@ post_sim <- function(Y, p, R,
                      var_names = NULL, seed = NULL, verbose = TRUE) {
 
     elicit <- match.arg(elicit)
-    check_Y(Y, fun = "post_sim")
+    yy   <- as_Y(Y, fun = "post_sim")
+    Y    <- yy$Y
+    if (is.null(var_names)) var_names <- colnames(Y)
     check_count(p, "p", min = 1L, max = nrow(Y) - 1L)
     check_count(R, "R", min = 1L)
     check_positive(kappa3, "kappa3")
@@ -120,6 +126,7 @@ post_sim <- function(Y, p, R,
             s2        = s2out$s2,
             elicit    = elicit,
             var_names = var_names,
+            time      = yy$time,
             kappa3    = kappa3,
             unit_root_mean = unit_root_mean
         ),

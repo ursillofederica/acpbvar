@@ -7,7 +7,8 @@
 build_yX(Y, p)
 }
 \arguments{
-\item{Y}{A \verb{T x n} numeric matrix of observations on the \code{n} endogenous
+\item{Y}{A \verb{T x n} numeric matrix, data frame with numeric columns or
+multivariate time series of observations on the \code{n} endogenous
 variables, with rows ordered chronologically.}
 
 \item{p}{The VAR lag order (positive integer).}

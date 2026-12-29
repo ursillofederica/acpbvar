@@ -354,10 +354,13 @@ message that identifies the incorrect argument and says what is expected.
 The chunks below are executed with `error = TRUE`, so the messages are shown
 instead of interrupting the vignette.
 
-The data must be a numeric matrix, not a data frame:
+The data may be a numeric matrix, a data frame or a time series, but every
+column must be a numeric variable of the VAR, without missing values:
 
 ```{r, error = TRUE}
-post_sim(as.data.frame(Y), p = 1L, R = 100L)
+Y_na <- Y
+Y_na[10, 2] <- NA
+post_sim(Y_na, p = 1L, R = 100L)
 ```
 
 The lag order must be a whole number:

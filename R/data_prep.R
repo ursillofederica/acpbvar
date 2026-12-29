@@ -7,7 +7,8 @@
 #' through `i - 1` entered with a negative sign, so that the impact matrix is
 #' lower triangular by construction.
 #'
-#' @param Y A `T x n` numeric matrix of observations on the `n` endogenous
+#' @param Y A `T x n` numeric matrix, data frame with numeric columns or
+#'   multivariate time series of observations on the `n` endogenous
 #'   variables, with rows ordered chronologically.
 #' @param p The VAR lag order (positive integer).
 #'
@@ -36,7 +37,7 @@
 #' @export
 build_yX <- function(Y, p) {
 
-    check_Y(Y, min_cols = 1L, fun = "build_yX")
+    Y <- as_Y(Y, fun = "build_yX")$Y
     check_count(p, "p", min = 1L, max = nrow(Y) - 1L)
 
     T_full <- nrow(Y)

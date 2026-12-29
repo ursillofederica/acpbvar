@@ -12,6 +12,7 @@ sign_restrict(
   method = c("per_draw", "joint"),
   max_tries = 10000,
   verbose = TRUE,
+  seed = NULL,
   mcmc
 )
 }
@@ -62,6 +63,10 @@ below \code{max_tries}: if it is close to it, the limit is binding and
 \item{verbose}{Logical; print an acceptance summary and, in interactive
 sessions, a progress bar (which \code{options(acpbvar.progress = FALSE)} turns
 off globally).}
+
+\item{seed}{Optional integer seed passed to \code{\link[=set.seed]{set.seed()}} before drawing the
+rotations, as in \code{\link[=post_sim]{post_sim()}}. Default \code{NULL} leaves the random number
+generator as it is.}
 
 \item{mcmc}{Deprecated name of \code{post}, kept for code written for
 version 0.2.0; it gives a warning.}

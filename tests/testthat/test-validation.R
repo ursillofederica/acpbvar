@@ -5,7 +5,8 @@ sim <- simulate_var_example(n_obs = 80, seed = 7)
 Y   <- sim$Y
 
 test_that("post_sim validates its inputs", {
-    expect_error(post_sim(as.data.frame(Y), p = 1L, R = 5L), "numeric matrix")
+    expect_error(post_sim(list(Y), p = 1L, R = 5L), "numeric matrix")
+    expect_error(post_sim(data.frame(Y, date = "x"), p = 1L, R = 5L), "non-numeric columns: date")
     expect_error(post_sim(Y[, 1, drop = FALSE], p = 1L, R = 5L), "at least 2 columns")
     Yna <- Y; Yna[3, 2] <- NA
     expect_error(post_sim(Yna, p = 1L, R = 5L), "missing")

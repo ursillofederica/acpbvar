@@ -109,7 +109,9 @@ coef.acpbvar_post <- function(object, stat = c("mean", "median"),
 #' @param form For `residuals()`: `"reduced"` (default) or `"structural"`.
 #' @param ... Not used.
 #'
-#' @return A `TT x n` matrix, one column per variable.
+#' @return A `TT x n` matrix, one column per variable. If `Y` was a time
+#'   series, a time series starting `p` periods after `Y`; if `Y` had row
+#'   names (for example dates), the last `TT` of them as row names.
 #'
 #' @examples
 #' sim  <- simulate_var_example(n_obs = 150, seed = 1)
@@ -140,7 +142,7 @@ fitted.acpbvar_post <- function(object, stat = c("mean", "median"), ...) {
         Yhat <- apply(Yhat_draws, c(1, 2), stats::median)
     }
     dimnames(Yhat) <- list(NULL, var_labels(object$spec$var_names, n))
-    Yhat
+    add_time(Yhat, object)
 }
 
 #' @rdname fitted.acpbvar_post
@@ -175,7 +177,19 @@ residuals.acpbvar_post <- function(object, stat = c("mean", "median"),
         E <- apply(E_draws, c(1, 2), stats::median)
     }
     dimnames(E) <- list(NULL, var_labels(object$spec$var_names, object$spec$n))
-    E
+    add_time(E, object)
+}
+
+# Dates of the last TT observations, from the input of post_sim(): a ts that
+# starts p periods after Y, or the last TT row names (internal)
+add_time <- function(M, object) {
+    tm <- object$spec$time
+    if (is.null(tm)) return(M)                      # fits made before 0.3.0
+    if (!is.null(tm$tsp)) {
+        return(stats::ts(M, start = tm$tsp[1] + object$spec$p / tm$tsp[3], frequency = tm$tsp[3]))
+    }
+    if (!is.null(tm$rownames)) rownames(M) <- utils::tail(tm$rownames, nrow(M))
+    M
 }
 
 #' Number of observations used in the fit
