@@ -48,7 +48,7 @@ sim <- simulate_var_example(n_obs = 200, seed = 42)
 Y   <- sim$Y
 
 # Posterior simulation under the asymmetric A-form prior
-post <- post_sim(Y, p = 1L, R = 1000L)
+post <- post_sim(Y, p = 1L, R = 1000L, var_names = sim$var_names)
 
 # Sign restrictions: supply (y+, pi-), demand (y+, pi+), monetary (y-, pi-, r+)
 S <- rbind(
@@ -61,9 +61,7 @@ accepted <- sign_restrict(post, S, n_id = 3L, max_tries = 1000L)
 
 # Impulse responses
 irfs <- collect_irfs(accepted, H = 12L)
-plot_irfs(irfs,
-          var_names   = sim$var_names,
-          shock_names = sim$shock_names)
+plot(irfs)
 ```
 
 The vignette `acpbvar_workflow` documents the full workflow, including

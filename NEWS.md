@@ -19,6 +19,15 @@
   for the posterior (specification, hyperparameters, posterior of the
   structural error variances) and for the accepted draws (acceptance and the
   identified impact responses, posterior median and band).
+* Impulse-response figures redrawn: nested 68% and 90% credible bands by
+  default (`bands =`), light grid, horizon axis label, legend below the
+  panels. `layout = "matrix"` puts shocks in columns and variables in rows
+  with labels on the margins; `layout = "row"` draws one row of panels per
+  shock; the default `"auto"` uses the matrix with several shocks and a row
+  with one. The overlay `ref` gets its own legend entry (`ref_label`).
+  `plot()` is the main interface; `plot_irfs()` remains, with the same
+  arguments, and the 0.2.0 arguments `probs` (a single band) and `mfrow`
+  still work.
 * Console output restyled with a common layout (header, aligned fields and
   tables, a hint on the next step), using the cli package (new dependency).
 * `print()` on impulse responses counted the horizons `0, ..., H` as `H`

@@ -100,16 +100,15 @@ t_sign[["elapsed"]]
 
 The maximum impulse response horizon is set to 24 months. The impulse
 response functions (IRFs) include six shocks, although only the first shock
-is identified, so only its slice is kept. `plot_irfs()` draws the response
+is identified, so only its slice is plotted. `plot()` draws the response
 of each variable to the monetary policy shock, with the posterior median
-and the 16-84 band.
+and the 68% and 90% credible bands.
 
 ```{r, fig.height = 9}
 H <- 24L
 irfs <- collect_irfs(accepted, H = H)
-irf_mp <- irfs[, , 1, , drop = FALSE]          # the identified shock only
-plot_irfs(irf_mp, var_names = var_names, shock_names = "monetary policy",
-          probs = c(0.16, 0.84))
+irf_mp <- irfs[, , 1, , drop = FALSE]          # the identified shock, as a plain array
+plot(irfs, shocks = 1)
 ```
 
 The second chunk provides the output trajectory, including the median and

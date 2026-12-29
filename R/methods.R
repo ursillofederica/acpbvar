@@ -14,13 +14,13 @@
 #' @param probs Quantiles to report. For `summary` on the posterior and on
 #'   the accepted draws: three levels (lower, centre, upper), default
 #'   `c(0.05, 0.5, 0.95)`; on impulse responses, any levels, default
-#'   `c(0.16, 0.5, 0.84)`. For `plot`, the two band quantiles (default
-#'   `c(0.16, 0.84)`).
+#'   `c(0.16, 0.5, 0.84)`.
 #' @param vars,shocks Variables and shocks to summarise or plot: integer
 #'   indices or names. Default `NULL` means all.
 #' @param digits Number of digits when printing a summary.
-#' @param ... For `plot`, further arguments passed to [plot_irfs()] (for
-#'   example `ref`, `col_band`, `xlab`, `mfrow`); ignored otherwise.
+#' @param ... For `plot`, further arguments passed to [plot_irfs()], which
+#'   documents them all (for example `layout`, `bands`, `ref`, `ref_label`);
+#'   ignored otherwise.
 #'
 #' @return `print` methods return their argument invisibly. `summary`
 #'   methods return objects of class `"summary.acpbvar_post"`,
@@ -39,7 +39,7 @@
 #' irfs <- collect_irfs(acc, H = 8L)
 #' irfs
 #' summary(irfs, vars = "output", shocks = "monetary", horizons = c(0, 4, 8))
-#' plot(irfs, shocks = "monetary", mfrow = c(1, 3))
+#' plot(irfs, shocks = "monetary")
 #' @name acpbvar-methods
 NULL
 
@@ -219,6 +219,6 @@ print.summary.acpbvar_irf <- function(x, digits = 3, ...) {
 
 #' @rdname acpbvar-methods
 #' @export
-plot.acpbvar_irf <- function(x, vars = NULL, shocks = NULL, probs = c(0.16, 0.84), ...) {
-    plot_irfs(x, vars = vars, shocks = shocks, probs = probs, ...)
+plot.acpbvar_irf <- function(x, vars = NULL, shocks = NULL, ...) {
+    plot_irfs(x, vars = vars, shocks = shocks, ...)
 }

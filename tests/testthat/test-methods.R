@@ -105,3 +105,20 @@ test_that("summary of the posterior reports the structural error variances", {
     expect_equal(unname(s$sigma2[, "mean"]), unname(colMeans(post$samples$sigma2)))
     expect_output(print(s), "Variances of the structural errors")
 })
+
+test_that("plot layouts, bands and legend options run and restore the graphics state", {
+    grDevices::pdf(NULL); on.exit(grDevices::dev.off())
+    op <- graphics::par("mfrow", "mar", "oma")
+    expect_invisible(plot(irfs, layout = "matrix"))
+    expect_invisible(plot(irfs, layout = "row"))
+    expect_invisible(plot(irfs, shocks = "monetary"))                    # auto: one shock, one row
+    expect_invisible(plot(irfs, bands = c(0.5, 0.68, 0.9), legend = FALSE))
+    expect_invisible(plot(irfs, probs = c(0.16, 0.84)))                  # 0.2.0 single band
+    expect_invisible(plot(irfs, shocks = 3, ref = irfs[, , 3, 1:10], ref_label = "other draws"))
+    expect_invisible(plot(irfs, vars = 1:2, layout = "row", ncol = 1, ylab = "percent"))
+    expect_identical(graphics::par("mfrow", "mar", "oma"), op)
+    expect_error(plot(irfs, bands = c(0.9, 0.68)), "increasing")
+    expect_error(plot(irfs, bands = 1), "increasing")
+    expect_error(plot(irfs, layout = "grid"), "should be one of")
+    expect_error(plot(irfs, legend = NA), "`legend`")
+})

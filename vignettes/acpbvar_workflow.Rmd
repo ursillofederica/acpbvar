@@ -111,10 +111,11 @@ draws, no Markov chain).
 ```{r}
 set.seed(20260514)
 post <- post_sim(
-    Y     = Y,
-    p     = p,
-    R     = 1000,
-    seed  = 20260514
+    Y         = Y,
+    p         = p,
+    R         = 1000,
+    var_names = sim$var_names,
+    seed      = 20260514
 )
 
 names(post)
@@ -273,8 +274,9 @@ to `max_tries`, it is advisable to raise the limit and run again.
 ## 6. Impulse responses
 
 `collect_irfs()` stacks the per-draw impulse responses into a single
-four-dimensional array; `plot_irfs()` summarises the posterior into a
-median path and a credible band.
+four-dimensional array; `plot()` summarises the posterior into a
+median path with 68% and 90% credible bands, shocks in columns and variables
+in rows (`layout = "row"` draws one row of panels per shock instead).
 
 ```{r}
 H    <- 12L
@@ -283,12 +285,7 @@ dim(irfs)
 ```
 
 ```{r, fig.width = 7.5, fig.height = 6.5}
-plot_irfs(
-    irfs,
-    var_names   = sim$var_names,
-    shock_names = sim$shock_names,
-    probs       = c(0.16, 0.84)
-)
+plot(irfs)
 ```
 
 The impact responses (horizon zero) carry the sign restrictions by

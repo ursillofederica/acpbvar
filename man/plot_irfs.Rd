@@ -10,15 +10,20 @@ plot_irfs(
   shocks = NULL,
   var_names = NULL,
   shock_names = NULL,
-  probs = c(0.16, 0.84),
+  bands = c(0.68, 0.9),
+  probs = NULL,
+  layout = c("auto", "matrix", "row"),
   ref = NULL,
-  col_med = "black",
-  col_band = "steelblue",
-  col_ref = "black",
-  alpha_band = 0.3,
-  xlab = "",
+  ref_label = "reference",
+  legend = TRUE,
+  col_med = "#1F3A5F",
+  col_band = "#4A78A8",
+  col_ref = "#B23A48",
+  alpha_band = c(0.45, 0.2),
+  xlab = "Horizon",
   ylab = "",
   main_cex = 0.9,
+  ncol = NULL,
   mfrow = NULL
 )
 }
@@ -35,52 +40,76 @@ names matching the dimnames of \code{irfs}. Default \code{NULL} plots all.}
 \item{shock_names}{Optional character vector of shock names of length
 \code{n_shocks}; defaults to the dimnames of \code{irfs}, or \code{"Shock k"}.}
 
-\item{probs}{Two-element numeric vector of quantiles for the credible
-band. Default \code{c(0.16, 0.84)}.}
+\item{bands}{Credibility levels of the nested equal-tailed bands, in
+increasing order. Default \code{c(0.68, 0.90)}.}
 
-\item{ref}{Optional responses to overlay (dashed median, dotted band at
-the same \code{probs}): either a four-dimensional array with the same
-variables and horizons as \code{irfs} (subset with the same \code{vars} and
-\code{shocks}), or a three-dimensional array (variable x horizon x draw) when
-a single shock is plotted.}
+\item{probs}{Optional two-element vector of quantiles defining a single
+band, as in version 0.2.0 (for example \code{c(0.16, 0.84)}); if given, it
+replaces \code{bands}.}
 
-\item{col_med}{Colour of the posterior median line. Default \code{"black"}.}
+\item{layout}{\code{"auto"} (default: \code{"matrix"} with more than one shock,
+\code{"row"} with one), \code{"matrix"} or \code{"row"}.}
 
-\item{col_band}{Colour of the credible band. Default \code{"steelblue"}.}
+\item{ref}{Optional responses to overlay: either a four-dimensional array
+with the same variables and horizons as \code{irfs} (subset with the same
+\code{vars} and \code{shocks}), or a three-dimensional array (variable x horizon x
+draw) when a single shock is plotted. A one-draw array is drawn as a
+dashed line; with several draws, the dashed median and dotted bounds of
+the outermost band are drawn.}
 
-\item{col_ref}{Colour of the overlaid responses. Default \code{"black"}.}
+\item{ref_label}{Legend label of \code{ref}. Default \code{"reference"}.}
 
-\item{alpha_band}{Transparency of the credible band. Default \code{0.3}.}
+\item{legend}{Logical; draw the legend below the panels. Default \code{TRUE}.}
 
-\item{xlab, ylab}{Axis labels. Defaults \code{""}.}
+\item{col_med}{Colour of the posterior median line.}
 
-\item{main_cex}{Scaling factor for panel titles. Default \code{0.9}.}
+\item{col_band}{Colour of the credible bands.}
 
-\item{mfrow}{Panel layout passed to \code{\link[graphics:par]{graphics::par()}}; default one row per
-variable and one column per shock.}
+\item{col_ref}{Colour of the overlaid responses.}
+
+\item{alpha_band}{Transparency of the bands, one value per band from the
+innermost outwards. Default \code{c(0.45, 0.20)} (recycled if needed).}
+
+\item{xlab}{Label of the horizon axis. Default \code{"Horizon"}.}
+
+\item{ylab}{Label of the response axis. Default \code{""}.}
+
+\item{main_cex}{Scaling factor for titles and labels. Default \code{0.9}.}
+
+\item{ncol}{Number of panels per row in the \code{"row"} layout. Default: all
+variables in one row up to four, otherwise three per row.}
+
+\item{mfrow}{Kept from version 0.2.0: if given, panels are arranged in this
+grid with one title per panel, as in the \code{"row"} layout.}
 }
 \value{
-Called for its side effect (a grid of base-R plots). Invisibly
-returns \code{NULL}.
+Called for its side effect (a figure in base R graphics).
+Invisibly returns \code{NULL}.
 }
 \description{
-Produces a grid of base-R plots displaying the posterior median impulse
-response of each selected variable to each selected shock, together with a
-shaded credible band defined by the quantiles in \code{probs}. A second set of
-responses (\code{ref}), for example from another package or the true responses
-of a simulated process, can be overlaid for comparison.
+Draws the posterior median impulse response of each selected variable to
+each selected shock, with nested credible bands (by default 68\% and 90\%).
+Two layouts are available: a matrix with shocks in columns and variables in
+rows (\code{layout = "matrix"}), and rows of panels, one row per shock, with the
+variable as panel title (\code{layout = "row"}). A second set of responses
+(\code{ref}), for example the true responses of a simulated process or the
+output of another package, can be overlaid. \code{plot()} on the object
+returned by \code{\link[=collect_irfs]{collect_irfs()}} calls this function; \code{plot_irfs()} also
+accepts a plain four-dimensional array.
 }
 \examples{
 sim  <- simulate_var_example(n_obs = 120, seed = 1)
-post <- post_sim(sim$Y, p = 1L, R = 200L)
+post <- post_sim(sim$Y, p = 1L, R = 200L, var_names = sim$var_names)
 S    <- rbind(supply = c(1, -1, 0), demand = c(1, 1, 0), monetary = c(-1, -1, 1))
 acc  <- sign_restrict(post, S, max_tries = 500L, verbose = FALSE)
 irfs <- collect_irfs(acc, H = 8L)
 
-plot_irfs(irfs, probs = c(0.16, 0.84))               # all panels, 68\% band
-plot_irfs(irfs, shocks = "monetary", mfrow = c(1, 3)) # one shock, one row
+plot(irfs)                                 # matrix: shocks in columns
+plot(irfs, shocks = "monetary")            # one shock: a row of panels
+plot(irfs, layout = "row")                 # one row per shock
 
 # overlay the true responses of the simulated process
 irf_true <- compute_irf(sim$impact_true, cbind(sim$intercept_true, sim$B_true), H = 8L)
-plot_irfs(irfs, ref = array(irf_true, c(dim(irf_true), 1)))
+plot(irfs, shocks = "monetary", ref = irf_true[, , 3, drop = FALSE],
+     ref_label = "true response")
 }

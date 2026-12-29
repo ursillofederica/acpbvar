@@ -39,19 +39,19 @@
 
 \method{print}{summary.acpbvar_irf}(x, digits = 3, ...)
 
-\method{plot}{acpbvar_irf}(x, vars = NULL, shocks = NULL, probs = c(0.16, 0.84), ...)
+\method{plot}{acpbvar_irf}(x, vars = NULL, shocks = NULL, ...)
 }
 \arguments{
 \item{x, object}{An object of the corresponding class.}
 
-\item{...}{For \code{plot}, further arguments passed to \code{\link[=plot_irfs]{plot_irfs()}} (for
-example \code{ref}, \code{col_band}, \code{xlab}, \code{mfrow}); ignored otherwise.}
+\item{...}{For \code{plot}, further arguments passed to \code{\link[=plot_irfs]{plot_irfs()}}, which
+documents them all (for example \code{layout}, \code{bands}, \code{ref}, \code{ref_label});
+ignored otherwise.}
 
 \item{probs}{Quantiles to report. For \code{summary} on the posterior and on
 the accepted draws: three levels (lower, centre, upper), default
 \code{c(0.05, 0.5, 0.95)}; on impulse responses, any levels, default
-\code{c(0.16, 0.5, 0.84)}. For \code{plot}, the two band quantiles (default
-\code{c(0.16, 0.84)}).}
+\code{c(0.16, 0.5, 0.84)}.}
 
 \item{digits}{Number of digits when printing a summary.}
 
@@ -88,5 +88,5 @@ acc
 irfs <- collect_irfs(acc, H = 8L)
 irfs
 summary(irfs, vars = "output", shocks = "monetary", horizons = c(0, 4, 8))
-plot(irfs, shocks = "monetary", mfrow = c(1, 3))
+plot(irfs, shocks = "monetary")
 }
