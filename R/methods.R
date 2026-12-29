@@ -6,11 +6,18 @@
 #' plain list or array documented in the respective function (subsetting an
 #' `"acpbvar_irf"` with `[` gives a plain array); the classes only add the
 #' methods below. `summary()` on the posterior reports the specification and
-#' the posterior of the structural error variances; on the accepted draws, the
+#' the posterior of the reduced-form coefficients equation by equation (as
+#' returned by [coef.acpbvar_post()], with standard deviation and quantiles;
+#' an asterisk marks coefficients whose equal-tailed credible interval
+#' between the outer `probs` excludes zero) and of the structural error
+#' variances; on the accepted draws, the
 #' acceptance and the identified impact responses (posterior median and band).
 #'
 #' @param x,object An object of the corresponding class.
 #' @param horizons Integer vector of horizons to summarise (default all).
+#' @param equations For `summary` on the posterior: the equations whose
+#'   reduced-form coefficients are tabulated, as names or indices. Default
+#'   `NULL` means all.
 #' @param probs Quantiles to report. For `summary` on the posterior and on
 #'   the accepted draws: three levels (lower, centre, upper), default
 #'   `c(0.05, 0.5, 0.95)`; on impulse responses, any levels, default
@@ -62,15 +69,31 @@ print.acpbvar_post <- function(x, ...) {
 
 #' @rdname acpbvar-methods
 #' @export
-summary.acpbvar_post <- function(object, probs = c(0.05, 0.5, 0.95), ...) {
-    if (!is.numeric(probs) || any(probs < 0 | probs > 1))
-        stop("`probs` must be quantile levels in [0, 1].", call. = FALSE)
+summary.acpbvar_post <- function(object, equations = NULL, probs = c(0.05, 0.5, 0.95), ...) {
+    check_post(object)
+    if (!is.numeric(probs) || length(probs) != 3 || any(probs < 0 | probs > 1) ||
+        is.unsorted(probs, strictly = TRUE))
+        stop("`probs` must be three increasing quantile levels in [0, 1] (lower, centre, upper).",
+             call. = FALSE)
     sp <- object$spec
-    s2 <- object$samples$sigma2
-    tab <- t(apply(s2, 2, function(z) c(mean = mean(z), sd = stats::sd(z),
+    vn <- var_labels(sp$var_names, sp$n)
+    equations <- resolve_index(equations, vn, "equations")
+    post_tab <- function(draws) {            # draws: one row per quantity, one column per draw
+        t(apply(draws, 1, function(z) c(mean = mean(z), sd = stats::sd(z),
                                          stats::quantile(z, probs))))
-    rownames(tab) <- var_labels(sp$var_names, sp$n)
-    structure(list(spec = sp, sigma2 = tab), class = "summary.acpbvar_post")
+    }
+    tab <- post_tab(t(object$samples$sigma2))
+    rownames(tab) <- vn
+    d  <- rf_draws(object)
+    cn <- coef_colnames(vn, sp$p)
+    coefs <- lapply(equations, function(i) {
+        m <- post_tab(d$B_rf[i, , , drop = TRUE])
+        rownames(m) <- cn
+        m
+    })
+    names(coefs) <- vn[equations]
+    structure(list(spec = sp, coefficients = coefs, sigma2 = tab, probs = probs),
+              class = "summary.acpbvar_post")
 }
 
 #' @rdname acpbvar-methods
@@ -85,6 +108,16 @@ print.summary.acpbvar_post <- function(x, digits = 3, ...) {
                                        fmt_sig(sp$kappa[["kappa2"]]), " (Empirical Bayes, ",
                                        conv_text(sp$convergence), ")"))
     out_line("Log marg. lik.", fmt_sig(sp$log_ml, 6))
+    lev <- paste0(100 * (x$probs[3] - x$probs[1]), "%")
+    for (eq in names(x$coefficients)) {
+        m <- x$coefficients[[eq]]
+        excl <- m[, 3] > 0 | m[, 5] < 0
+        cat("\n")
+        out_header(paste0("Equation: ", eq), "reduced form, posterior")
+        out_table(m, digits = digits, marks = ifelse(excl, "*", ""))
+    }
+    if (length(x$coefficients))
+        cat(cli::col_grey(paste0("* the ", lev, " equal-tailed credible interval excludes zero")), "\n", sep = "")
     cat("\nVariances of the structural errors (posterior)\n")
     out_table(x$sigma2, digits = digits)
     invisible(x)

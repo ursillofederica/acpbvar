@@ -38,7 +38,7 @@ fmt_fix <- function(x, digits = 3) formatC(x, format = "f", digits = digits)
 fmt_sig <- function(x, digits = 4) format(signif(x, digits), scientific = FALSE, trim = TRUE)
 
 # Print a numeric matrix as an aligned table (row names left, numbers right)
-out_table <- function(m, digits = 3, row_label_width = NULL) {
+out_table <- function(m, digits = 3, row_label_width = NULL, marks = NULL) {
     rn <- rownames(m); if (is.null(rn)) rn <- rep("", nrow(m))
     cn <- colnames(m); if (is.null(cn)) cn <- rep("", ncol(m))
     body <- matrix(fmt_fix(m, digits), nrow(m), ncol(m))
@@ -46,8 +46,10 @@ out_table <- function(m, digits = 3, row_label_width = NULL) {
     lw <- if (is.null(row_label_width)) max(nchar(rn), 1L) else row_label_width
     pad_left <- function(z, k) paste0(strrep(" ", pmax(k - nchar(z), 0L)), z)
     cat(sprintf("%-*s", lw, ""), paste0("  ", mapply(pad_left, cn, w)), "\n", sep = "")
+    if (is.null(marks)) marks <- rep("", nrow(m))
     for (i in seq_len(nrow(m)))
-        cat(sprintf("%-*s", lw, rn[i]), paste0("  ", mapply(pad_left, body[i, ], w)), "\n", sep = "")
+        cat(sprintf("%-*s", lw, rn[i]), paste0("  ", mapply(pad_left, body[i, ], w)),
+            if (nzchar(marks[i])) paste0(" ", marks[i]), "\n", sep = "")
 }
 
 # Wording for the optimiser convergence code

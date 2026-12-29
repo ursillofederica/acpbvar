@@ -16,7 +16,7 @@
 \usage{
 \method{print}{acpbvar_post}(x, ...)
 
-\method{summary}{acpbvar_post}(object, probs = c(0.05, 0.5, 0.95), ...)
+\method{summary}{acpbvar_post}(object, equations = NULL, probs = c(0.05, 0.5, 0.95), ...)
 
 \method{print}{summary.acpbvar_post}(x, digits = 3, ...)
 
@@ -48,6 +48,10 @@
 documents them all (for example \code{layout}, \code{bands}, \code{ref}, \code{ref_label});
 ignored otherwise.}
 
+\item{equations}{For \code{summary} on the posterior: the equations whose
+reduced-form coefficients are tabulated, as names or indices. Default
+\code{NULL} means all.}
+
 \item{probs}{Quantiles to report. For \code{summary} on the posterior and on
 the accepted draws: three levels (lower, centre, upper), default
 \code{c(0.05, 0.5, 0.95)}; on impulse responses, any levels, default
@@ -75,7 +79,11 @@ selected variable. \code{plot} returns \code{NULL} invisibly.
 plain list or array documented in the respective function (subsetting an
 \code{"acpbvar_irf"} with \code{[} gives a plain array); the classes only add the
 methods below. \code{summary()} on the posterior reports the specification and
-the posterior of the structural error variances; on the accepted draws, the
+the posterior of the reduced-form coefficients equation by equation (as
+returned by \code{\link[=coef.acpbvar_post]{coef.acpbvar_post()}}, with standard deviation and quantiles;
+an asterisk marks coefficients whose equal-tailed credible interval
+between the outer \code{probs} excludes zero) and of the structural error
+variances; on the accepted draws, the
 acceptance and the identified impact responses (posterior median and band).
 }
 \examples{

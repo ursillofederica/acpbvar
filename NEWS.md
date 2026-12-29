@@ -28,6 +28,16 @@
   `plot()` is the main interface; `plot_irfs()` remains, with the same
   arguments, and the 0.2.0 arguments `probs` (a single band) and `mfrow`
   still work.
+* New `coef()` method for the posterior: posterior mean or median of the
+  reduced-form coefficients (`const`, `<var>.l1`, ...), or of the structural
+  A-form (`form = "structural"`, a list with `A` and `B`). `summary()` on the
+  posterior now tabulates the reduced-form coefficients equation by equation
+  (`equations =`), with an asterisk where the 90% credible interval excludes
+  zero.
+* New `fitted()` and `residuals()` methods for the posterior: fitted values
+  and residuals of the reduced form, or structural residuals of the A-form
+  (`form = "structural"`), at the posterior mean or median; the first `p`
+  observations are excluded.
 * New `hyper()` extracts the Empirical Bayes hyperparameters of a fit (the
   same `"acpbvar_hyper"` object returned by `optim_hyper()`), and
   `as.data.frame()` turns impulse responses into a long data frame with the
