@@ -13,7 +13,8 @@ variables, with rows ordered chronologically.}
 \item{p}{The VAR lag order (positive integer).}
 }
 \value{
-A list with the following elements:
+An object of class \code{"acpbvar_data"} (a list, with \code{print} and
+\code{summary} methods) with the following elements:
 \describe{
 \item{\code{y_list}}{A list of length \code{n}; \code{y_list[[i]]} is the post-lag
 response vector for equation \code{i}, of length \code{TT = T - p}.}
@@ -23,6 +24,7 @@ columns (contemporaneous block, intercept, lagged variables).}
 \item{\code{n}}{Number of endogenous variables.}
 \item{\code{p}}{VAR lag order.}
 \item{\code{TT}}{Effective sample size after lag truncation.}
+\item{\code{var_names}}{The column names of \code{Y}, or \code{NULL}.}
 }
 }
 \description{

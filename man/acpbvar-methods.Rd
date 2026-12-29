@@ -3,7 +3,11 @@
 \name{acpbvar-methods}
 \alias{acpbvar-methods}
 \alias{print.acpbvar_post}
+\alias{summary.acpbvar_post}
+\alias{print.summary.acpbvar_post}
 \alias{print.acpbvar_signs}
+\alias{summary.acpbvar_signs}
+\alias{print.summary.acpbvar_signs}
 \alias{print.acpbvar_irf}
 \alias{summary.acpbvar_irf}
 \alias{print.summary.acpbvar_irf}
@@ -12,7 +16,15 @@
 \usage{
 \method{print}{acpbvar_post}(x, ...)
 
+\method{summary}{acpbvar_post}(object, probs = c(0.05, 0.5, 0.95), ...)
+
+\method{print}{summary.acpbvar_post}(x, digits = 3, ...)
+
 \method{print}{acpbvar_signs}(x, ...)
+
+\method{summary}{acpbvar_signs}(object, probs = c(0.05, 0.5, 0.95), ...)
+
+\method{print}{summary.acpbvar_signs}(x, digits = 3, ...)
 
 \method{print}{acpbvar_irf}(x, ...)
 
@@ -35,19 +47,24 @@
 \item{...}{For \code{plot}, further arguments passed to \code{\link[=plot_irfs]{plot_irfs()}} (for
 example \code{ref}, \code{col_band}, \code{xlab}, \code{mfrow}); ignored otherwise.}
 
-\item{horizons}{Integer vector of horizons to summarise (default all).}
+\item{probs}{Quantiles to report. For \code{summary} on the posterior and on
+the accepted draws: three levels (lower, centre, upper), default
+\code{c(0.05, 0.5, 0.95)}; on impulse responses, any levels, default
+\code{c(0.16, 0.5, 0.84)}. For \code{plot}, the two band quantiles (default
+\code{c(0.16, 0.84)}).}
 
-\item{probs}{Quantiles to report (summary, default \code{c(0.16, 0.5, 0.84)})
-or the two band quantiles (plot, default \code{c(0.16, 0.84)}).}
+\item{digits}{Number of digits when printing a summary.}
+
+\item{horizons}{Integer vector of horizons to summarise (default all).}
 
 \item{vars, shocks}{Variables and shocks to summarise or plot: integer
 indices or names. Default \code{NULL} means all.}
-
-\item{digits}{Number of digits when printing a summary.}
 }
 \value{
-\code{print} methods return their argument invisibly. \code{summary} returns
-an object of class \code{"summary.acpbvar_irf"}: a list, one element per
+\code{print} methods return their argument invisibly. \code{summary}
+methods return objects of class \code{"summary.acpbvar_post"},
+\code{"summary.acpbvar_signs"} and \code{"summary.acpbvar_irf"}, printed by their
+own \code{print} methods; for impulse responses, a list with one element per
 selected shock, each a list of \verb{probs x horizons} matrices, one per
 selected variable. \code{plot} returns \code{NULL} invisibly.
 }
@@ -57,7 +74,9 @@ selected variable. \code{plot} returns \code{NULL} invisibly.
 \code{\link[=collect_irfs]{collect_irfs()}} an object of class \code{"acpbvar_irf"}. All three remain the
 plain list or array documented in the respective function (subsetting an
 \code{"acpbvar_irf"} with \code{[} gives a plain array); the classes only add the
-methods below.
+methods below. \code{summary()} on the posterior reports the specification and
+the posterior of the structural error variances; on the accepted draws, the
+acceptance and the identified impact responses (posterior median and band).
 }
 \examples{
 sim  <- simulate_var_example(n_obs = 120, seed = 1)

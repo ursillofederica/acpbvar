@@ -12,6 +12,15 @@
   order from the draws: `collect_irfs(accepted, H = 12)` is enough, and `n`
   and `p`, if given, are checked against the draws. Existing calls are
   unaffected.
+* Every object returned to the user now has a class with `print()` and
+  `summary()` methods: `build_yX()` returns an `"acpbvar_data"`, `build_s2()`
+  an `"acpbvar_s2"`, `optim_hyper()` an `"acpbvar_hyper"` (the lists keep
+  their documented elements, plus the settings used). New `summary()` methods
+  for the posterior (specification, hyperparameters, posterior of the
+  structural error variances) and for the accepted draws (acceptance and the
+  identified impact responses, posterior median and band).
+* Console output restyled with a common layout (header, aligned fields and
+  tables, a hint on the next step), using the cli package (new dependency).
 * `print()` on impulse responses counted the horizons `0, ..., H` as `H`
   instead of `H + 1`; fixed.
 * `sign_restrict(verbose = TRUE)` showed its progress bar also in

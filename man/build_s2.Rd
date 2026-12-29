@@ -15,10 +15,15 @@ build_s2(y_list, ar_lags = 4, ar.lags)
 version 0.2.0; it gives a warning.}
 }
 \value{
-A list with elements:
+An object of class \code{"acpbvar_s2"} (a list, with \code{print} and
+\code{summary} methods) with elements:
 \describe{
 \item{\code{s2}}{Numeric vector of length \code{n}; residual variances.}
 \item{\code{S}}{Diagonal matrix \code{diag(s2)}.}
+\item{\code{ar_lags}}{The order of the autoregressions.}
+\item{\code{source}}{Character vector of length \code{n}: \code{"AR"} or
+\code{"sample variance"} (series too short for the AR fit).}
+\item{\code{var_names}}{Variable names carried from \code{\link[=build_yX]{build_yX()}}, or \code{NULL}.}
 }
 }
 \description{

@@ -24,6 +24,7 @@ Roxygen: list(markdown = TRUE)
 Depends:
     R (>= 4.0)
 Imports:
+    cli,
     stats,
     utils,
     graphics,

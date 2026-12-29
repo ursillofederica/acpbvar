@@ -40,8 +40,10 @@ divided by the residual variance.}
 \verb{(kappa1, kappa2)}. Default \code{c(0.04, 0.004)}.}
 }
 \value{
-A list with \code{kappa1}, \code{kappa2}, the optimised \code{log_ml}, and the
-\code{convergence} code returned by \code{\link[stats:optim]{stats::optim()}}.
+An object of class \code{"acpbvar_hyper"} (a list, with \code{print} and
+\code{summary} methods) with \code{kappa1}, \code{kappa2}, the optimised \code{log_ml}, the
+\code{convergence} code returned by \code{\link[stats:optim]{stats::optim()}}, and the settings used
+(\code{elicit}, \code{kappa3}, \code{unit_root_mean}, \code{init}).
 }
 \description{
 Selects the own-lag and cross-lag tightness parameters

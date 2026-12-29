@@ -11,7 +11,8 @@
 #'   variables, with rows ordered chronologically.
 #' @param p The VAR lag order (positive integer).
 #'
-#' @return A list with the following elements:
+#' @return An object of class `"acpbvar_data"` (a list, with `print` and
+#'   `summary` methods) with the following elements:
 #'   \describe{
 #'     \item{`y_list`}{A list of length `n`; `y_list[[i]]` is the post-lag
 #'       response vector for equation `i`, of length `TT = T - p`.}
@@ -21,6 +22,7 @@
 #'     \item{`n`}{Number of endogenous variables.}
 #'     \item{`p`}{VAR lag order.}
 #'     \item{`TT`}{Effective sample size after lag truncation.}
+#'     \item{`var_names`}{The column names of `Y`, or `NULL`.}
 #'   }
 #'
 #' @examples
@@ -66,13 +68,17 @@ build_yX <- function(Y, p) {
         }
     }
 
-    list(
-        y_list  = y_list,
-        X_list  = X_list,
-        n       = n,
-        p       = p,
-        TT      = TT
-    )
+    var_names <- colnames(Y)
+    if (!is.null(var_names)) names(y_list) <- var_names
+
+    structure(list(
+        y_list    = y_list,
+        X_list    = X_list,
+        n         = n,
+        p         = p,
+        TT        = TT,
+        var_names = var_names
+    ), class = "acpbvar_data")
 }
 
 
@@ -89,10 +95,15 @@ build_yX <- function(Y, p) {
 #' @param ar.lags Deprecated name of `ar_lags`, kept for code written for
 #'   version 0.2.0; it gives a warning.
 #'
-#' @return A list with elements:
+#' @return An object of class `"acpbvar_s2"` (a list, with `print` and
+#'   `summary` methods) with elements:
 #'   \describe{
 #'     \item{`s2`}{Numeric vector of length `n`; residual variances.}
 #'     \item{`S`}{Diagonal matrix `diag(s2)`.}
+#'     \item{`ar_lags`}{The order of the autoregressions.}
+#'     \item{`source`}{Character vector of length `n`: `"AR"` or
+#'       `"sample variance"` (series too short for the AR fit).}
+#'     \item{`var_names`}{Variable names carried from [build_yX()], or `NULL`.}
 #'   }
 #'
 #' @examples
@@ -113,10 +124,12 @@ build_s2 <- function(y_list, ar_lags = 4, ar.lags) {
 
     n  <- length(y_list)
     s2 <- numeric(n)
+    src <- rep("AR", n)
     for (i in seq_len(n)) {
         y_i <- y_list[[i]]
         if (length(y_i) <= ar_lags + 2) {
             s2[i] <- stats::var(y_i)        # too short for the AR fit: fall back to the sample variance
+            src[i] <- "sample variance"
             next
         }
         # OLS AR(ar_lags) with intercept; s2 = mean of squared residuals,
@@ -127,8 +140,11 @@ build_s2 <- function(y_list, ar_lags = 4, ar.lags) {
     }
     S <- diag(s2, nrow = n)
 
-    list(
-        s2 = s2,
-        S  = S
-    )
+    structure(list(
+        s2        = s2,
+        S         = S,
+        ar_lags   = as.integer(ar_lags),
+        source    = src,
+        var_names = names(y_list)
+    ), class = "acpbvar_s2")
 }

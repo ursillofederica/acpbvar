@@ -29,10 +29,10 @@ test_that("names are padded under partial identification", {
 })
 
 test_that("print methods run and mention the key quantities", {
-    expect_output(print(post), "3 variables, 1 lags")
+    expect_output(print(post), "3 variables, 1 lag,")
     expect_output(print(post), "kappa1")
-    expect_output(print(acc), "accepted")
-    expect_output(print(acc), "rotations per accepted draw")
+    expect_output(print(acc), "Accepted")
+    expect_output(print(acc), "of 150 posterior draws")
     expect_output(print(irfs), "3 variables x 7 horizons")
     expect_invisible(print(irfs))
 })
@@ -69,4 +69,39 @@ test_that("plot method and plot_irfs selection and overlay run without error", {
 test_that("print of impulse responses counts horizons 0..H as H + 1", {
     out <- capture.output(print(irfs))
     expect_true(any(grepl("x 7 horizons (0..6)", out, fixed = TRUE)))
+})
+
+test_that("every class has print and summary, and summaries print", {
+    dat <- build_yX(sim$Y, p = 1L)
+    s2  <- build_s2(dat$y_list)
+    h   <- optim_hyper(dat$y_list, dat$X_list, p = 1L, s2 = s2$s2)
+    objs <- list(dat = dat, s2 = s2, h = h, post = post, acc = acc, irfs = irfs)
+    cls  <- c("acpbvar_data", "acpbvar_s2", "acpbvar_hyper", "acpbvar_post", "acpbvar_signs", "acpbvar_irf")
+    for (i in seq_along(objs)) {
+        expect_s3_class(objs[[i]], cls[i])
+        m <- format(methods(class = cls[i]))
+        expect_true(all(c("print", "summary") %in% m), info = cls[i])
+        expect_invisible(print(objs[[i]]))
+        out <- capture.output(print(summary(objs[[i]])))
+        expect_true(length(out) > 2, info = cls[i])
+        expect_false(any(grepl("\033[", out, fixed = TRUE)), info = cls[i])   # no colour codes outside a terminal
+    }
+    # the lists keep their documented elements
+    expect_true(all(c("y_list", "X_list", "n", "p", "TT") %in% names(dat)))
+    expect_true(all(c("s2", "S") %in% names(s2)))
+    expect_true(all(c("kappa1", "kappa2", "log_ml", "convergence") %in% names(h)))
+})
+
+test_that("summary of the accepted draws reports the identified impact quantiles", {
+    s <- summary(acc)
+    imp <- simplify2array(lapply(acc, `[[`, "impact"))
+    expect_equal(unname(s$impact[, 1, 3]), unname(quantile(imp[1, 3, ], c(0.05, 0.5, 0.95))))
+    expect_output(print(s), "Impact responses")
+    expect_error(summary(acc, probs = c(0.5, 0.05, 0.95)), "increasing")
+})
+
+test_that("summary of the posterior reports the structural error variances", {
+    s <- summary(post)
+    expect_equal(unname(s$sigma2[, "mean"]), unname(colMeans(post$samples$sigma2)))
+    expect_output(print(s), "Variances of the structural errors")
 })

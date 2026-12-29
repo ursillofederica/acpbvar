@@ -119,7 +119,9 @@ post_sim <- function(Y, p, R,
             convergence = opt$convergence,
             s2        = s2out$s2,
             elicit    = elicit,
-            var_names = var_names
+            var_names = var_names,
+            kappa3    = kappa3,
+            unit_root_mean = unit_root_mean
         ),
         dat = dat
     ), class = "acpbvar_post")

@@ -80,8 +80,10 @@ log_mlik_asym <- function(y_list, X_list, p, s2, kappa1, kappa2,
 #' @param init Numeric vector of length 2; starting values for
 #'   `(kappa1, kappa2)`. Default `c(0.04, 0.004)`.
 #'
-#' @return A list with `kappa1`, `kappa2`, the optimised `log_ml`, and the
-#'   `convergence` code returned by [stats::optim()].
+#' @return An object of class `"acpbvar_hyper"` (a list, with `print` and
+#'   `summary` methods) with `kappa1`, `kappa2`, the optimised `log_ml`, the
+#'   `convergence` code returned by [stats::optim()], and the settings used
+#'   (`elicit`, `kappa3`, `unit_root_mean`, `init`).
 #'
 #' @examples
 #' sim <- simulate_var_example(n_obs = 120, seed = 1)
@@ -117,10 +119,14 @@ optim_hyper <- function(y_list, X_list, p, s2,
     opt <- stats::optim(log(init), neg_log_ml, method = "Nelder-Mead",
                         control = list(maxit = 5000))
 
-    list(
+    structure(list(
         kappa1  = exp(opt$par[1]),
         kappa2  = exp(opt$par[2]),
         log_ml  = -opt$value,
-        convergence = opt$convergence
-    )
+        convergence = opt$convergence,
+        elicit  = elicit,
+        kappa3  = kappa3,
+        unit_root_mean = unit_root_mean,
+        init    = init
+    ), class = "acpbvar_hyper")
 }
