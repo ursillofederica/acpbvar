@@ -155,7 +155,8 @@ summary.acpbvar_signs <- function(object, probs = c(0.05, 0.5, 0.95), ...) {
     structure(list(R = attr(object, "R"), accepted = length(object),
                    method = attr(object, "method"), max_tries = attr(object, "max_tries"),
                    n_tries = attr(object, "n_tries"), failed = length(attr(object, "failed_draws")),
-                   n_id = length(attr(object, "shock_names")), impact = q),
+                   n_id = if (!is.null(attr(object, "n_id"))) attr(object, "n_id") else length(attr(object, "shock_names")),
+                   impact = q),
               class = "summary.acpbvar_signs")
 }
 
@@ -200,6 +201,9 @@ print.acpbvar_irf <- function(x, ...) {
                                   d[3], " shocks x ", d[4], " accepted draws"))
     if (!is.null(dn[[1]])) out_line("Variables", paste(dn[[1]], collapse = ", "))
     if (!is.null(dn[[3]])) out_line("Shocks", paste(dn[[3]], collapse = ", "))
+    cum <- attr(x, "cumulative")
+    if (length(cum)) out_line("Cumulated", paste0(paste(cum, collapse = ", "),
+                                                  " (responses summed over horizons 0..h)"))
     out_next("summary() for quantiles by horizon", "plot() for the figures", "as.data.frame() for a table")
     invisible(x)
 }
@@ -232,7 +236,7 @@ summary.acpbvar_irf <- function(object, horizons = NULL, probs = c(0.16, 0.5, 0.
         res
     })
     names(out) <- shock_names[shocks]
-    structure(out, class = "summary.acpbvar_irf")
+    structure(out, class = "summary.acpbvar_irf", cumulative = attr(object, "cumulative"))
 }
 
 #' @rdname acpbvar-methods
@@ -243,7 +247,8 @@ print.summary.acpbvar_irf <- function(x, digits = 3, ...) {
         for (v in names(x[[k]])) {
             if (!first) cat("\n")
             first <- FALSE
-            out_header(paste0("Response of ", v, " to ", k), "posterior quantiles")
+            what <- if (v %in% attr(x, "cumulative")) "Cumulative response of " else "Response of "
+            out_header(paste0(what, v, " to ", k), "posterior quantiles")
             out_table(x[[k]][[v]], digits = digits)
         }
     }

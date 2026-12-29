@@ -4,7 +4,7 @@
 \alias{collect_irfs}
 \title{Collect impulse responses across accepted draws}
 \usage{
-collect_irfs(accepted, n = NULL, p = NULL, H)
+collect_irfs(accepted, n = NULL, p = NULL, H, cumulative = FALSE)
 }
 \arguments{
 \item{accepted}{The list of accepted draws returned by \code{\link[=sign_restrict]{sign_restrict()}}.}
@@ -13,12 +13,21 @@ collect_irfs(accepted, n = NULL, p = NULL, H)
 the draws in \code{accepted}; if given, they must match them.}
 
 \item{H}{Maximum impulse-response horizon.}
+
+\item{cumulative}{Which responses to cumulate over the horizons, draw by
+draw: \code{FALSE} (default) none, \code{TRUE} all variables, or the names or
+indices of some variables. Use it for variables that enter the VAR in
+differences or growth rates: the cumulated response at horizon \code{h} is
+the sum of the responses from \code{0} to \code{h}, that is the response of the
+level. Variables in levels should not be cumulated.}
 }
 \value{
 An object of class \code{"acpbvar_irf"}: a four-dimensional array of
 dimension \verb{n x (H + 1) x n x n_accepted} (variable x horizon x shock x
 draw), with variable and shock names as dimnames, and \code{print},
 \code{summary} and \code{plot} methods. Subsetting with \code{[} returns a plain array.
+The attribute \code{"cumulative"} holds the names of the cumulated
+variables (empty if none).
 }
 \description{
 Loops \code{\link[=compute_irf]{compute_irf()}} over the list of accepted rotations returned by
@@ -36,4 +45,7 @@ dim(irfs)                   # variable x horizon x shock x accepted draw
 
 # Posterior median and 68\% band of variable 1 to shock 3, horizons 0..8
 apply(irfs[1, , 3, ], 1, quantile, probs = c(0.16, 0.5, 0.84))
+
+# if output and inflation were in differences: responses of their levels
+irfs_c <- collect_irfs(acc, H = 8L, cumulative = c(1, 2))
 }

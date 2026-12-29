@@ -34,10 +34,18 @@
   posterior now tabulates the reduced-form coefficients equation by equation
   (`equations =`), with an asterisk where the 90% credible interval excludes
   zero.
-* New `fitted()` and `residuals()` methods for the posterior: fitted values
+* New `fitted()`, `residuals()` and `nobs()` methods for the posterior: fitted values
   and residuals of the reduced form, or structural residuals of the A-form
   (`form = "structural"`), at the posterior mean or median; the first `p`
   observations are excluded.
+* `collect_irfs()` gains `cumulative`: `TRUE` cumulates the responses of
+  all variables over the horizons, draw by draw (responses of the levels
+  for variables in differences); names or indices cumulate only some
+  variables. `print()`, `summary()` and `plot()` mark the cumulated ones.
+* New `plot()` method for the accepted draws: posterior distribution of the
+  impact responses to the identified shocks, with median, credible interval
+  and the imposed signs. `sign_restrict()` now also stores `n_id` and the
+  impact sign restrictions as attributes.
 * New `hyper()` extracts the Empirical Bayes hyperparameters of a fit (the
   same `"acpbvar_hyper"` object returned by `optim_hyper()`), and
   `as.data.frame()` turns impulse responses into a long data frame with the

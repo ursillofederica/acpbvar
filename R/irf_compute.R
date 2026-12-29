@@ -66,11 +66,19 @@ compute_irf <- function(impact, B_rf, n = NULL, p = NULL, H) {
 #' @param n,p Optional, as in [compute_irf()]: by default they are read from
 #'   the draws in `accepted`; if given, they must match them.
 #' @param H Maximum impulse-response horizon.
+#' @param cumulative Which responses to cumulate over the horizons, draw by
+#'   draw: `FALSE` (default) none, `TRUE` all variables, or the names or
+#'   indices of some variables. Use it for variables that enter the VAR in
+#'   differences or growth rates: the cumulated response at horizon `h` is
+#'   the sum of the responses from `0` to `h`, that is the response of the
+#'   level. Variables in levels should not be cumulated.
 #'
 #' @return An object of class `"acpbvar_irf"`: a four-dimensional array of
 #'   dimension `n x (H + 1) x n x n_accepted` (variable x horizon x shock x
 #'   draw), with variable and shock names as dimnames, and `print`,
 #'   `summary` and `plot` methods. Subsetting with `[` returns a plain array.
+#'   The attribute `"cumulative"` holds the names of the cumulated
+#'   variables (empty if none).
 #'
 #' @examples
 #' sim  <- simulate_var_example(n_obs = 120, seed = 1)
@@ -83,8 +91,11 @@ compute_irf <- function(impact, B_rf, n = NULL, p = NULL, H) {
 #'
 #' # Posterior median and 68% band of variable 1 to shock 3, horizons 0..8
 #' apply(irfs[1, , 3, ], 1, quantile, probs = c(0.16, 0.5, 0.84))
+#'
+#' # if output and inflation were in differences: responses of their levels
+#' irfs_c <- collect_irfs(acc, H = 8L, cumulative = c(1, 2))
 #' @export
-collect_irfs <- function(accepted, n = NULL, p = NULL, H) {
+collect_irfs <- function(accepted, n = NULL, p = NULL, H, cumulative = FALSE) {
 
     check_accepted(accepted)
     if (is.null(n)) n <- nrow(accepted[[1]]$impact)
@@ -101,6 +112,23 @@ collect_irfs <- function(accepted, n = NULL, p = NULL, H) {
              ncol(accepted[[1]]$B_rf), " columns, expected 1 + n * p = ", 1 + n * p, ").", call. = FALSE)
     # Returns: array n x (H+1) x n x n_accepted
 
+    # names travel with the object: variables from post_sim(), shocks from the rows of S
+    var_names   <- attr(accepted, "var_names")
+    shock_names <- attr(accepted, "shock_names")
+    if (is.null(var_names))   var_names   <- paste0("Var ", seq_len(n))
+    if (is.null(shock_names)) shock_names <- character(0)
+    if (length(shock_names) < n)       # partially identified: unnamed rotations after the identified ones
+        shock_names <- c(shock_names, paste0("Shock ", seq(length(shock_names) + 1L, n)))
+
+    # variables to cumulate, as indices
+    if (is.logical(cumulative)) {
+        if (length(cumulative) != 1 || is.na(cumulative))
+            stop("`cumulative` must be TRUE, FALSE, or the names or indices of variables.", call. = FALSE)
+        idx <- if (cumulative) seq_len(n) else integer(0)
+    } else {
+        idx <- unique(resolve_index(cumulative, var_names, "cumulative"))
+    }
+
     n_acc <- length(accepted)
     irfs  <- array(NA, dim = c(n, H + 1, n, n_acc))
 
@@ -112,14 +140,15 @@ collect_irfs <- function(accepted, n = NULL, p = NULL, H) {
         )
     }
 
-    # names travel with the object: variables from post_sim(), shocks from the rows of S
-    var_names   <- attr(accepted, "var_names")
-    shock_names <- attr(accepted, "shock_names")
-    if (is.null(var_names))   var_names   <- paste0("Var ", seq_len(n))
-    if (is.null(shock_names)) shock_names <- character(0)
-    if (length(shock_names) < n)       # partially identified: unnamed rotations after the identified ones
-        shock_names <- c(shock_names, paste0("Shock ", seq(length(shock_names) + 1L, n)))
+    # cumulate over horizons, draw by draw: slice h becomes the sum of slices 0..h
+    if (length(idx) > 0 && H > 0) {
+        for (h in 2:(H + 1)) {
+            irfs[idx, h, , ] <- irfs[idx, h - 1, , , drop = FALSE] + irfs[idx, h, , , drop = FALSE]
+        }
+    }
+
     dimnames(irfs) <- list(var_names, paste0("h", 0:H), shock_names, NULL)
     class(irfs) <- "acpbvar_irf"
+    attr(irfs, "cumulative") <- var_names[idx]
     irfs
 }

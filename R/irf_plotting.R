@@ -96,6 +96,9 @@ plot_irfs <- function(irfs, vars = NULL, shocks = NULL,
 
     dn <- dimnames(irfs)
     if (is.null(var_names))   var_names   <- if (!is.null(dn[[1]])) dn[[1]] else paste0("Var ", seq_len(dim(irfs)[1]))
+    cum <- attr(irfs, "cumulative")
+    if (length(cum) && !is.null(dn[[1]]) && length(var_names) == dim(irfs)[1])
+        var_names <- ifelse(dn[[1]] %in% cum, paste0(var_names, " (cumulative)"), var_names)
     if (is.null(shock_names)) shock_names <- if (!is.null(dn[[3]])) dn[[3]] else paste0("Shock ", seq_len(dim(irfs)[3]))
     if (length(var_names) != dim(irfs)[1])
         stop("`var_names` must have length ", dim(irfs)[1], ".", call. = FALSE)

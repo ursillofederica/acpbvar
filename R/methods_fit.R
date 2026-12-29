@@ -177,3 +177,19 @@ residuals.acpbvar_post <- function(object, stat = c("mean", "median"),
     dimnames(E) <- list(NULL, var_labels(object$spec$var_names, object$spec$n))
     E
 }
+
+#' Number of observations used in the fit
+#'
+#' @param object An object returned by [post_sim()].
+#' @param ... Not used.
+#' @return The effective number of observations, `T - p`.
+#' @examples
+#' sim  <- simulate_var_example(n_obs = 150, seed = 1)
+#' post <- post_sim(sim$Y, p = 2L, R = 50L, verbose = FALSE)
+#' nobs(post)                  # 148
+#' @importFrom stats nobs
+#' @export
+nobs.acpbvar_post <- function(object, ...) {
+    check_post(object)
+    object$spec$TT
+}

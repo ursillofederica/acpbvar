@@ -258,6 +258,8 @@ sign_restrict <- function(post, S, n_id = nrow(S), horizons = 0L,
     attr(accepted, "R") <- R_tot
     attr(accepted, "var_names") <- post$spec$var_names
     attr(accepted, "shock_names") <- shock_names
+    attr(accepted, "n_id") <- n_id
+    attr(accepted, "S_impact") <- S_h[[1]]           # n_id x n signs imposed on impact
     class(accepted) <- "acpbvar_signs"
     accepted
 }

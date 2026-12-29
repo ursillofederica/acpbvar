@@ -149,3 +149,43 @@ test_that("as.data.frame() on impulse responses matches the array", {
     expect_equal(s$value, a[3, 3, 1, 7])
     expect_error(as.data.frame(irfs, probs = c(0.9, 0.1)), "increasing")
 })
+
+test_that("cumulative responses are running sums over horizons, draw by draw", {
+    ic <- collect_irfs(acc, H = 6L, cumulative = TRUE)
+    i0 <- collect_irfs(acc, H = 6L)
+    expect_equal(dim(ic), dim(i0)); expect_equal(dimnames(ic), dimnames(i0))
+    expect_s3_class(ic, "acpbvar_irf")
+    expect_equal(unclass(ic)[, 1, , ], unclass(i0)[, 1, , ])
+    expect_equal(unclass(ic)[2, 5, 3, 7], sum(unclass(i0)[2, 1:5, 3, 7]))
+    d <- unclass(ic)[, -1, , , drop = FALSE] - unclass(ic)[, -7, , , drop = FALSE]
+    expect_equal(d, unclass(i0)[, -1, , , drop = FALSE], ignore_attr = TRUE)
+    expect_equal(attr(ic, "cumulative"), attr(acc, "var_names"))
+    expect_length(attr(i0, "cumulative"), 0)
+
+    vn <- attr(acc, "var_names")
+    ip <- collect_irfs(acc, H = 6L, cumulative = vn[1:2])
+    expect_equal(unclass(ip)[3, , , ], unclass(i0)[3, , , ])            # level variable untouched
+    expect_equal(unclass(ip)[1, , , ], unclass(ic)[1, , , ])
+    expect_equal(attr(collect_irfs(acc, H = 6L, cumulative = 2), "cumulative"), vn[2])
+    expect_equal(unclass(collect_irfs(acc, H = 0L, cumulative = TRUE)), unclass(collect_irfs(acc, H = 0L)),
+                 ignore_attr = TRUE)
+
+    expect_output(print(ip), "Cumulated")
+    expect_output(print(summary(ip, vars = 1, shocks = 1, horizons = 0:2)), "Cumulative response of")
+    grDevices::pdf(NULL); on.exit(grDevices::dev.off())
+    expect_invisible(plot(ip))
+    expect_error(collect_irfs(acc, H = 6L, cumulative = NA), "`cumulative`")
+    expect_error(collect_irfs(acc, H = 6L, cumulative = "gdp"), "not found")
+})
+
+test_that("plot of the accepted draws runs, selects and restores the graphics state", {
+    grDevices::pdf(NULL); on.exit(grDevices::dev.off())
+    op <- graphics::par("mfrow", "mar", "oma")
+    expect_invisible(plot(acc))
+    expect_invisible(plot(acc, shocks = "monetary", vars = 1:2, probs = c(0.16, 0.84), breaks = 10))
+    expect_identical(graphics::par("mfrow", "mar", "oma"), op)
+    expect_equal(attr(acc, "n_id"), 3L)
+    expect_equal(dim(attr(acc, "S_impact")), c(3L, 3L))
+    expect_error(plot(acc, probs = c(0.9, 0.1)), "increasing")
+    expect_error(plot(acc, shocks = "fiscal"), "not found")
+})

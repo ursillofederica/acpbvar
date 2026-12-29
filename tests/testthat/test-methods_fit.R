@@ -86,3 +86,8 @@ test_that("structural residuals are close to uncorrelated, with variances near s
     expect_error(residuals(pp, form = "A"), "should be one of")
     expect_error(fitted(pp, stat = "mode"), "should be one of")
 })
+
+test_that("nobs is the effective sample size", {
+    expect_equal(nobs(post), nrow(sim$Y) - 2L)
+    expect_equal(nobs(post), nrow(residuals(post)))
+})
