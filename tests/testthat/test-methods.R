@@ -33,7 +33,7 @@ test_that("print methods run and mention the key quantities", {
     expect_output(print(post), "kappa1")
     expect_output(print(acc), "accepted")
     expect_output(print(acc), "rotations per accepted draw")
-    expect_output(print(irfs), "3 variables x 6 horizons")
+    expect_output(print(irfs), "3 variables x 7 horizons")
     expect_invisible(print(irfs))
 })
 
@@ -64,4 +64,9 @@ test_that("plot method and plot_irfs selection and overlay run without error", {
     expect_error(plot(irfs, ref = irfs[, , 1, ]), "single shock")
     expect_error(plot(irfs, vars = 7), "between 1 and 3")
     expect_error(plot(irfs, probs = c(0.9, 0.1)), "increasing")
+})
+
+test_that("print of impulse responses counts horizons 0..H as H + 1", {
+    out <- capture.output(print(irfs))
+    expect_true(any(grepl("x 7 horizons (0..6)", out, fixed = TRUE)))
 })

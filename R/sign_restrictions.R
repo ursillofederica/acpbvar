@@ -78,7 +78,9 @@ check_sign <- function(impact, S, n_id, tol = 1e-12) {
 #'   relative to `max_tries`. Check that `max(attr(x, "n_tries"))` is well
 #'   below `max_tries`: if it is close to it, the limit is binding and
 #'   `max_tries` should be increased.
-#' @param verbose Logical; print a progress bar and acceptance summary.
+#' @param verbose Logical; print an acceptance summary and, in interactive
+#'   sessions, a progress bar (which `options(acpbvar.progress = FALSE)` turns
+#'   off globally).
 #'
 #' @return A list of length equal to the number of accepted draws; each entry
 #'   contains `draw_id`, `impact`, `Q`, `B_rf`, `Sigma_rf`.
@@ -157,7 +159,9 @@ sign_restrict <- function(post, S, n_id = nrow(S), horizons = 0L,
     n_tries_v <- integer(0) # Q draws needed per accepted draw
     failed    <- integer(0)
 
-    if (verbose) {
+    # progress bar only in interactive sessions, as in post_sim(); the summary below is printed whenever verbose = TRUE
+    show_pb <- verbose && isTRUE(getOption("acpbvar.progress", getOption("mcmc.pb", TRUE))) && interactive()
+    if (show_pb) {
         pb <- utils::txtProgressBar(min = 0, max = R_tot, style = 3)
         on.exit(close(pb))
     }
@@ -217,7 +221,7 @@ sign_restrict <- function(post, S, n_id = nrow(S), horizons = 0L,
             if (found) break
         }
         if (!found) failed <- c(failed, s)
-        if (verbose) utils::setTxtProgressBar(pb, s)
+        if (show_pb) utils::setTxtProgressBar(pb, s)
     }
 
     if (verbose) {

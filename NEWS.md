@@ -12,6 +12,12 @@
   order from the draws: `collect_irfs(accepted, H = 12)` is enough, and `n`
   and `p`, if given, are checked against the draws. Existing calls are
   unaffected.
+* `print()` on impulse responses counted the horizons `0, ..., H` as `H`
+  instead of `H + 1`; fixed.
+* `sign_restrict(verbose = TRUE)` showed its progress bar also in
+  non-interactive runs (scripts, R Markdown), where it printed hundreds of
+  lines; the bar now appears only in interactive sessions, as in
+  `post_sim()`, and the acceptance summary is printed as before.
 * Argument names follow one style: `build_s2(ar_lags = )` (formerly
   `ar.lags`) and `simulate_var_example(n_obs = )` (formerly `T`, which is also
   the shorthand for `TRUE` in R); the old names still work, with a deprecation

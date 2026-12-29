@@ -77,7 +77,7 @@ print.acpbvar_signs <- function(x, ...) {
 #' @export
 print.acpbvar_irf <- function(x, ...) {
     d <- dim(x); dn <- dimnames(x)
-    cat("acpbvar impulse responses: ", d[1], " variables x ", d[2] - 1,
+    cat("acpbvar impulse responses: ", d[1], " variables x ", d[2],
         " horizons (0..", d[2] - 1, ")\n  x ", d[3], " shocks x ", d[4],
         " accepted draws\n", sep = "")
     if (!is.null(dn[[1]]))

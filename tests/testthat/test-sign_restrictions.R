@@ -117,3 +117,12 @@ test_that("method is validated and per_draw is the default", {
     acc <- sign_restrict(post, S, max_tries = 500L, verbose = FALSE)
     expect_equal(attr(acc, "method"), "per_draw")
 })
+
+test_that("verbose sign_restrict prints the summary but no progress bar outside interactive sessions", {
+    sim  <- simulate_var_example(n_obs = 80L, seed = 4L)
+    post <- post_sim(sim$Y, p = 1L, R = 20L, seed = 4L, verbose = FALSE)
+    S <- matrix(c(1, -1, 1), nrow = 1)
+    out <- capture.output(acc <- sign_restrict(post, S, max_tries = 500L, verbose = TRUE))
+    expect_false(any(grepl("|====", out, fixed = TRUE)))
+    expect_true(any(grepl("Accepted", out)))
+})

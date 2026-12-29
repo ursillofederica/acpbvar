@@ -59,7 +59,9 @@ relative to \code{max_tries}. Check that \code{max(attr(x, "n_tries"))} is well
 below \code{max_tries}: if it is close to it, the limit is binding and
 \code{max_tries} should be increased.}
 
-\item{verbose}{Logical; print a progress bar and acceptance summary.}
+\item{verbose}{Logical; print an acceptance summary and, in interactive
+sessions, a progress bar (which \code{options(acpbvar.progress = FALSE)} turns
+off globally).}
 
 \item{mcmc}{Deprecated name of \code{post}, kept for code written for
 version 0.2.0; it gives a warning.}
