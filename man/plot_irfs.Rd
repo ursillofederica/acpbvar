@@ -71,17 +71,16 @@ responses (\code{ref}), for example from another package or the true responses
 of a simulated process, can be overlaid for comparison.
 }
 \examples{
-sim  <- simulate_var_example(T = 120, seed = 1)
-mcmc <- post_sim(sim$Y, p = 1L, R = 200L)
+sim  <- simulate_var_example(n_obs = 120, seed = 1)
+post <- post_sim(sim$Y, p = 1L, R = 200L)
 S    <- rbind(supply = c(1, -1, 0), demand = c(1, 1, 0), monetary = c(-1, -1, 1))
-acc  <- sign_restrict(mcmc, S, max_tries = 500L, verbose = FALSE)
-irfs <- collect_irfs(acc, n = 3L, p = 1L, H = 8L)
+acc  <- sign_restrict(post, S, max_tries = 500L, verbose = FALSE)
+irfs <- collect_irfs(acc, H = 8L)
 
 plot_irfs(irfs, probs = c(0.16, 0.84))               # all panels, 68\% band
 plot_irfs(irfs, shocks = "monetary", mfrow = c(1, 3)) # one shock, one row
 
 # overlay the true responses of the simulated process
-irf_true <- compute_irf(sim$impact_true, cbind(sim$intercept_true, sim$B_true),
-                        n = 3L, p = 1L, H = 8L)
+irf_true <- compute_irf(sim$impact_true, cbind(sim$intercept_true, sim$B_true), H = 8L)
 plot_irfs(irfs, ref = array(irf_true, c(dim(irf_true), 1)))
 }

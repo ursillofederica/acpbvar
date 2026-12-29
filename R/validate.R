@@ -42,12 +42,12 @@ check_lists <- function(y_list, X_list, p) {
     invisible(TRUE)
 }
 
-check_mcmc <- function(mcmc) {
-    ok <- is.list(mcmc) && all(c("samples", "spec") %in% names(mcmc)) &&
-        all(c("theta", "sigma2") %in% names(mcmc$samples)) &&
-        all(c("n", "p", "R") %in% names(mcmc$spec))
+check_post <- function(post) {
+    ok <- is.list(post) && all(c("samples", "spec") %in% names(post)) &&
+        all(c("theta", "sigma2") %in% names(post$samples)) &&
+        all(c("n", "p", "R") %in% names(post$spec))
     if (!ok)
-        stop("`mcmc` must be the object returned by post_sim().", call. = FALSE)
+        stop("`post` must be the object returned by post_sim().", call. = FALSE)
     invisible(TRUE)
 }
 

@@ -44,11 +44,11 @@ devtools::install_github("ursillofederica/acpbvar", build_vignettes = TRUE)
 library(acpbvar)
 
 # Simulate a small structural VAR with known sign pattern
-sim <- simulate_var_example(T = 200, seed = 42)
+sim <- simulate_var_example(n_obs = 200, seed = 42)
 Y   <- sim$Y
 
 # Posterior simulation under the asymmetric A-form prior
-mcmc <- post_sim(Y, p = 1L, R = 1000L)
+post <- post_sim(Y, p = 1L, R = 1000L)
 
 # Sign restrictions: supply (y+, pi-), demand (y+, pi+), monetary (y-, pi-, r+)
 S <- rbind(
@@ -57,10 +57,10 @@ S <- rbind(
     monetary = c(-1, -1,  1)
 )
 
-accepted <- sign_restrict(mcmc, S, n_id = 3L, max_tries = 1000L)
+accepted <- sign_restrict(post, S, n_id = 3L, max_tries = 1000L)
 
 # Impulse responses
-irfs <- collect_irfs(accepted, n = 3L, p = 1L, H = 12L)
+irfs <- collect_irfs(accepted, H = 12L)
 plot_irfs(irfs,
           var_names   = sim$var_names,
           shock_names = sim$shock_names)

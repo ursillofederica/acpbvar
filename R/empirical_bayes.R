@@ -84,7 +84,7 @@ log_mlik_asym <- function(y_list, X_list, p, s2, kappa1, kappa2,
 #'   `convergence` code returned by [stats::optim()].
 #'
 #' @examples
-#' sim <- simulate_var_example(T = 120, seed = 1)
+#' sim <- simulate_var_example(n_obs = 120, seed = 1)
 #' dat <- build_yX(sim$Y, p = 1L)
 #' s2  <- build_s2(dat$y_list)$s2
 #'

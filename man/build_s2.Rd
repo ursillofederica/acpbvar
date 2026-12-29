@@ -4,12 +4,15 @@
 \alias{build_s2}
 \title{Estimate residual variances from univariate AR fits}
 \usage{
-build_s2(y_list, ar.lags = 4)
+build_s2(y_list, ar_lags = 4, ar.lags)
 }
 \arguments{
 \item{y_list}{A list of \code{n} response vectors, as produced by \code{\link[=build_yX]{build_yX()}}.}
 
-\item{ar.lags}{Integer; order of the univariate autoregression. Default \code{4}.}
+\item{ar_lags}{Integer; order of the univariate autoregression. Default \code{4}.}
+
+\item{ar.lags}{Deprecated name of \code{ar_lags}, kept for code written for
+version 0.2.0; it gives a warning.}
 }
 \value{
 A list with elements:
@@ -19,14 +22,14 @@ A list with elements:
 }
 }
 \description{
-For each variable, fits an AR(\code{ar.lags}) with intercept by ordinary least
+For each variable, fits an AR(\code{ar_lags}) with intercept by ordinary least
 squares and returns the mean of the squared residuals, as in the
 replication code of Chan (2022). The resulting variances enter the
 asymmetric Minnesota prior as scaling factors. Series too short for the
-fit (fewer than \code{ar.lags + 3} observations) get their sample variance.
+fit (fewer than \code{ar_lags + 3} observations) get their sample variance.
 }
 \examples{
-sim <- simulate_var_example(T = 120, seed = 1)
+sim <- simulate_var_example(n_obs = 120, seed = 1)
 dat <- build_yX(sim$Y, p = 1L)
 s2  <- build_s2(dat$y_list)$s2
 s2                          # AR(4) residual variances, one per variable;

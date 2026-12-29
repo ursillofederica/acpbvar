@@ -15,7 +15,7 @@ knitr::opts_chunk$set(
     fig.height = 5,
     dpi = 100
 )
-options(mcmc.pb = FALSE)
+options(acpbvar.progress = FALSE)
 ```
 
 ```{r}
@@ -40,7 +40,7 @@ monetary-policy shock raises the interest rate while lowering output and
 inflation.
 
 ```{r}
-sim <- simulate_var_example(T = 200, seed = 42)
+sim <- simulate_var_example(n_obs = 200, seed = 42)
 
 Y <- sim$Y
 head(Y)
@@ -110,16 +110,16 @@ draws, no Markov chain).
 
 ```{r}
 set.seed(20260514)
-mcmc <- post_sim(
+post <- post_sim(
     Y     = Y,
     p     = p,
     R     = 1000,
     seed  = 20260514
 )
 
-names(mcmc)
-mcmc$spec$kappa
-mcmc$spec$log_ml
+names(post)
+post$spec$kappa
+post$spec$log_ml
 ```
 
 ## 5. Structural identification through sign restrictions
@@ -146,7 +146,7 @@ candidate rotations are drawn from the Haar measure and screened
 against all `2^n_id` sign flips; the first accepted rotation is stored.
 
 ```{r}
-accepted <- sign_restrict(mcmc, S, n_id = 3L, max_tries = 1000L, verbose = FALSE)
+accepted <- sign_restrict(post, S, n_id = 3L, max_tries = 1000L, verbose = FALSE)
 length(accepted)
 ```
 
@@ -169,7 +169,7 @@ label; the default `n_id = nrow(S)` is all that is needed.
 S_partial <- S[c("supply", "demand"), ]
 S_partial
 
-accepted_partial <- sign_restrict(mcmc, S_partial, max_tries = 1000L, verbose = FALSE)
+accepted_partial <- sign_restrict(post, S_partial, max_tries = 1000L, verbose = FALSE)
 length(accepted_partial)
 ```
 
@@ -187,7 +187,7 @@ horizon: the same `S` is imposed on all horizons 0, ..., K, as in Uhlig
 candidate rotation, so more rotations are screened per draw.
 
 ```{r}
-accepted_h3 <- sign_restrict(mcmc, S, horizons = 3L, max_tries = 5000L, verbose = FALSE)
+accepted_h3 <- sign_restrict(post, S, horizons = 3L, max_tries = 5000L, verbose = FALSE)
 length(accepted_h3)
 summary(attr(accepted_h3, "n_tries"))
 ```
@@ -207,7 +207,7 @@ S_array["monetary", "interest_rate", "h1"] <- 1
 S_array["supply", "output", "h2"] <- 1
 S_array
 
-accepted_arr <- sign_restrict(mcmc, S_array, horizons = 2L, max_tries = 5000L, verbose = FALSE)
+accepted_arr <- sign_restrict(post, S_array, horizons = 2L, max_tries = 5000L, verbose = FALSE)
 length(accepted_arr)
 ```
 
@@ -228,7 +228,7 @@ are accepted, so a larger `R` is required. Chan (2022, footnote 13) describes
 both implementations.
 
 ```{r}
-accepted_joint <- sign_restrict(mcmc, S, method = "joint", verbose = FALSE)
+accepted_joint <- sign_restrict(post, S, method = "joint", verbose = FALSE)
 length(accepted_joint)
 attr(accepted_joint, "method")
 ```
@@ -241,7 +241,7 @@ found no valid rotation, and how close the search came to its limit. They are
 printed in this order below.
 
 ```{r}
-mcmc$spec$convergence
+post$spec$convergence
 ```
 
 `convergence` is the code returned by `optim()` in the search for the
@@ -278,7 +278,7 @@ median path and a credible band.
 
 ```{r}
 H    <- 12L
-irfs <- collect_irfs(accepted, n = 3L, p = p, H = H)
+irfs <- collect_irfs(accepted, H = H)
 dim(irfs)
 ```
 
@@ -372,15 +372,15 @@ post_sim(Y, p = 1.5, R = 100L)
 `S` must have one column per variable, and entries in {-1, 0, 1}:
 
 ```{r, error = TRUE}
-sign_restrict(mcmc, S[, 1:2])
+sign_restrict(post, S[, 1:2])
 ```
 
 ```{r, error = TRUE}
 S_bad <- S; S_bad[1, 1] <- 2
-sign_restrict(mcmc, S_bad)
+sign_restrict(post, S_bad)
 ```
 
-`n` must match the number of variables in the accepted draws:
+`n` and `p` are read from the accepted draws; if they are given, they must match them:
 
 ```{r, error = TRUE}
 collect_irfs(accepted, n = 2L, p = p, H = 12L)

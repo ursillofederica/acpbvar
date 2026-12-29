@@ -4,19 +4,22 @@
 \alias{simulate_var_example}
 \title{Simulate a small structural VAR with known sign restrictions}
 \usage{
-simulate_var_example(T = 200, seed = NULL)
+simulate_var_example(n_obs = 200, seed = NULL, T)
 }
 \arguments{
-\item{T}{Integer; number of post-burn-in observations to return.
-Default \code{200}.}
+\item{n_obs}{Integer; number of post-burn-in observations to return.}
 
 \item{seed}{Optional integer seed passed to \code{\link[=set.seed]{set.seed()}}. Default \code{NULL}
 (generator left untouched).}
+
+\item{T}{Deprecated name of \code{n_obs}, kept for code written for version
+0.2.0; it gives a warning.
+Default \code{200}.}
 }
 \value{
 A list with the following elements:
 \describe{
-\item{\code{Y}}{\verb{T x 3} matrix of simulated observations on output,
+\item{\code{Y}}{\verb{n_obs x 3} matrix of simulated observations on output,
 inflation, and the interest rate.}
 \item{\code{impact_true}}{The \verb{3 x 3} structural impact matrix used in the
 DGP; columns index shocks (supply, demand, monetary).}
@@ -43,7 +46,7 @@ The simulation discards a burn-in of 100 observations to wash out the
 influence of the zero initial condition.
 }
 \examples{
-sim <- simulate_var_example(T = 200, seed = 42)
+sim <- simulate_var_example(n_obs = 200, seed = 42)
 head(sim$Y)
 sim$impact_true
 

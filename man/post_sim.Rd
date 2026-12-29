@@ -12,7 +12,8 @@ post_sim(
   unit_root_mean = FALSE,
   elicit = c("structural", "reduced"),
   var_names = NULL,
-  seed = NULL
+  seed = NULL,
+  verbose = TRUE
 )
 }
 \arguments{
@@ -38,7 +39,10 @@ application. Passed to \code{\link[=build_prior_asym]{build_prior_asym()}} and \
 \item{var_names}{Optional character vector of variable names of length
 \code{n}. Stored in the returned spec.}
 
-\item{seed}{Optional integer seed passed to \code{\link[=set.seed]{set.seed()}} before drawing.
+\item{seed}{Optional integer seed passed to \code{\link[=set.seed]{set.seed()}} before drawing.}
+
+\item{verbose}{Logical; show a progress bar while drawing (interactive
+sessions only). Default \code{TRUE}.
 Default \code{NULL}: the random number generator is left untouched, so set the
 seed yourself before the call if you need reproducibility.}
 }
@@ -55,12 +59,16 @@ regressors, fits univariate AR variance estimates, optimises the Minnesota
 tightness via Empirical Bayes, constructs the asymmetric prior, and runs
 draws \code{R} independent posterior samples, equation by equation.
 }
+\details{
+With \code{verbose = TRUE}, interactive sessions show a progress bar
+while drawing; \code{options(acpbvar.progress = FALSE)} turns it off globally.
+}
 \examples{
-sim  <- simulate_var_example(T = 120, seed = 1)
-mcmc <- post_sim(sim$Y, p = 1L, R = 200L)
+sim  <- simulate_var_example(n_obs = 120, seed = 1)
+post <- post_sim(sim$Y, p = 1L, R = 200L)
 
-mcmc$spec$kappa             # tightness chosen by Empirical Bayes
-mcmc$spec$convergence       # 0 = optimiser converged
-dim(mcmc$samples$sigma2)    # R draws x n equations
-length(mcmc$samples$theta)  # R draws, each a list of n coefficient vectors
+post$spec$kappa             # tightness chosen by Empirical Bayes
+post$spec$convergence       # 0 = optimiser converged
+dim(post$samples$sigma2)    # R draws x n equations
+length(post$samples$theta)  # R draws, each a list of n coefficient vectors
 }

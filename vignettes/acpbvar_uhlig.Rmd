@@ -17,7 +17,7 @@ knitr::opts_chunk$set(
     dpi = 100,
     eval = has_bsvarSIGNs
 )
-options(mcmc.pb = FALSE)
+options(acpbvar.progress = FALSE)
 ```
 
 ```{r}
@@ -62,10 +62,10 @@ the selected hyperparameters, the convergence code and the elapsed time.
 ```{r}
 p <- 12L
 t_post <- system.time(
-    mcmc <- post_sim(Y, p = p, R = 1000L, var_names = var_names, seed = 1)
+    post <- post_sim(Y, p = p, R = 1000L, var_names = var_names, seed = 1)
 )
-round(mcmc$spec$kappa, 4)
-mcmc$spec$convergence
+round(post$spec$kappa, 4)
+post$spec$convergence
 t_post[["elapsed"]]
 ```
 
@@ -88,7 +88,7 @@ S <- matrix(c(0, -1, -1, 0, -1, 1), nrow = 1,
             dimnames = list("monetary", var_names))
 S
 t_sign <- system.time(
-    accepted <- sign_restrict(mcmc, S, horizons = 5L, max_tries = 20000L, verbose = FALSE)
+    accepted <- sign_restrict(post, S, horizons = 5L, max_tries = 20000L, verbose = FALSE)
 )
 length(accepted)
 attr(accepted, "failed_draws")
@@ -106,7 +106,7 @@ and the 16-84 band.
 
 ```{r, fig.height = 9}
 H <- 24L
-irfs <- collect_irfs(accepted, n = 6L, p = p, H = H)
+irfs <- collect_irfs(accepted, H = H)
 irf_mp <- irfs[, , 1, , drop = FALSE]          # the identified shock only
 plot_irfs(irf_mp, var_names = var_names, shock_names = "monetary policy",
           probs = c(0.16, 0.84))
@@ -194,7 +194,7 @@ same precision as the `per_draw` method requires setting `R` to several
 tens of thousands.
 
 ```{r}
-accepted_joint <- sign_restrict(mcmc, S, horizons = 5L, method = "joint", verbose = FALSE)
+accepted_joint <- sign_restrict(post, S, horizons = 5L, method = "joint", verbose = FALSE)
 length(accepted_joint)
 ```
 

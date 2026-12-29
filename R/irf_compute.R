@@ -6,26 +6,32 @@
 #'
 #' @param impact The `n x n` impact matrix; columns index shocks.
 #' @param B_rf Reduced-form coefficient matrix as returned by [recover_rf()].
-#' @param n,p Number of variables and VAR lag order.
+#' @param n,p Number of variables and VAR lag order. Optional: by default
+#'   they are read from the dimensions of `impact` and `B_rf`; if given, they
+#'   must match them.
 #' @param H Maximum impulse-response horizon.
 #'
 #' @return A three-dimensional array of dimension `n x (H + 1) x n`, indexed
 #'   by `[variable, horizon, shock]`.
 #'
 #' @examples
-#' sim  <- simulate_var_example(T = 120, seed = 1)
-#' mcmc <- post_sim(sim$Y, p = 1L, R = 50L)
+#' sim  <- simulate_var_example(n_obs = 120, seed = 1)
+#' post <- post_sim(sim$Y, p = 1L, R = 50L)
 #' S    <- rbind(c(1, -1, 0), c(1, 1, 0), c(-1, -1, 1))
-#' acc  <- sign_restrict(mcmc, S, max_tries = 500L, verbose = FALSE)
+#' acc  <- sign_restrict(post, S, max_tries = 500L, verbose = FALSE)
 #'
-#' irf1 <- compute_irf(acc[[1]]$impact, acc[[1]]$B_rf, n = 3L, p = 1L, H = 8L)
+#' irf1 <- compute_irf(acc[[1]]$impact, acc[[1]]$B_rf, H = 8L)
 #' dim(irf1)                   # variable x horizon (0..H) x shock
 #' irf1[1, , 3]                # response of variable 1 to shock 3 over horizons
 #' @export
-compute_irf <- function(impact, B_rf, n, p, H) {
-    if (!is.matrix(impact) || !all(dim(impact) == c(n, n)))
+compute_irf <- function(impact, B_rf, n = NULL, p = NULL, H) {
+    if (!is.matrix(impact) || nrow(impact) != ncol(impact))
+        stop("`impact` must be a square n x n matrix.", call. = FALSE)
+    if (is.null(n)) n <- nrow(impact)
+    if (!all(dim(impact) == c(n, n)))
         stop("`impact` must be an n x n matrix with n = ", n, ".", call. = FALSE)
-    if (!is.matrix(B_rf) || nrow(B_rf) != n || ncol(B_rf) != 1 + n * p)
+    if (is.null(p) && is.matrix(B_rf)) p <- (ncol(B_rf) - 1) / n
+    if (!is.matrix(B_rf) || nrow(B_rf) != n || p < 1 || p != round(p) || ncol(B_rf) != 1 + n * p)
         stop("`B_rf` must be an n x (1 + n * p) matrix (intercept first); got ",
              nrow(B_rf), " x ", ncol(B_rf), ".", call. = FALSE)
     check_count(H, "H", min = 0L)
@@ -57,7 +63,9 @@ compute_irf <- function(impact, B_rf, n, p, H) {
 #' fourth dimension indexing the draw.
 #'
 #' @param accepted The list of accepted draws returned by [sign_restrict()].
-#' @param n,p,H As in [compute_irf()].
+#' @param n,p Optional, as in [compute_irf()]: by default they are read from
+#'   the draws in `accepted`; if given, they must match them.
+#' @param H Maximum impulse-response horizon.
 #'
 #' @return An object of class `"acpbvar_irf"`: a four-dimensional array of
 #'   dimension `n x (H + 1) x n x n_accepted` (variable x horizon x shock x
@@ -65,22 +73,25 @@ compute_irf <- function(impact, B_rf, n, p, H) {
 #'   `summary` and `plot` methods. Subsetting with `[` returns a plain array.
 #'
 #' @examples
-#' sim  <- simulate_var_example(T = 120, seed = 1)
-#' mcmc <- post_sim(sim$Y, p = 1L, R = 200L)
+#' sim  <- simulate_var_example(n_obs = 120, seed = 1)
+#' post <- post_sim(sim$Y, p = 1L, R = 200L)
 #' S    <- rbind(c(1, -1, 0), c(1, 1, 0), c(-1, -1, 1))
-#' acc  <- sign_restrict(mcmc, S, max_tries = 500L, verbose = FALSE)
+#' acc  <- sign_restrict(post, S, max_tries = 500L, verbose = FALSE)
 #'
-#' irfs <- collect_irfs(acc, n = 3L, p = 1L, H = 8L)
+#' irfs <- collect_irfs(acc, H = 8L)
 #' dim(irfs)                   # variable x horizon x shock x accepted draw
 #'
 #' # Posterior median and 68% band of variable 1 to shock 3, horizons 0..8
 #' apply(irfs[1, , 3, ], 1, quantile, probs = c(0.16, 0.5, 0.84))
 #' @export
-collect_irfs <- function(accepted, n, p, H) {
+collect_irfs <- function(accepted, n = NULL, p = NULL, H) {
 
     check_accepted(accepted)
+    if (is.null(n)) n <- nrow(accepted[[1]]$impact)
+    if (is.null(p)) p <- (ncol(accepted[[1]]$B_rf) - 1) / n
     check_count(n, "n", min = 1L)
-    check_count(p, "p", min = 1L)
+    if (!is.numeric(p) || length(p) != 1 || p < 1 || p != round(p))
+        stop("`p` = ", p, " does not match the lag structure in `accepted`.", call. = FALSE)
     check_count(H, "H", min = 0L)
     if (!all(dim(accepted[[1]]$impact) == c(n, n)))
         stop("`n` = ", n, " does not match the ", nrow(accepted[[1]]$impact),

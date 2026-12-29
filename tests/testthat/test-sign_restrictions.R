@@ -14,11 +14,11 @@ test_that("check_sign reads restrictions on every variable under partial identif
 })
 
 test_that("sign_restrict defaults n_id to the number of rows of S and runs under partial identification", {
-    sim  <- simulate_var_example(T = 120, seed = 1)
-    mcmc <- post_sim(sim$Y, p = 1L, R = 20L, seed = 1)
+    sim  <- simulate_var_example(n_obs = 120, seed = 1)
+    post <- post_sim(sim$Y, p = 1L, R = 20L, seed = 1)
     S_part <- rbind(supply = c(1, -1, 0),
                     demand = c(1,  1, 0))
-    acc <- sign_restrict(mcmc, S_part, max_tries = 500L, verbose = FALSE)
+    acc <- sign_restrict(post, S_part, max_tries = 500L, verbose = FALSE)
     expect_gt(length(acc), 0)
     for (a in acc) {
         expect_true(all(a$impact[1, 1:2] >= -1e-12))   # output responds positively to both
@@ -28,10 +28,10 @@ test_that("sign_restrict defaults n_id to the number of rows of S and runs under
 })
 
 test_that("full identification (square S) behaves as before", {
-    sim  <- simulate_var_example(T = 120, seed = 2)
-    mcmc <- post_sim(sim$Y, p = 1L, R = 20L, seed = 2)
+    sim  <- simulate_var_example(n_obs = 120, seed = 2)
+    post <- post_sim(sim$Y, p = 1L, R = 20L, seed = 2)
     S <- rbind(supply = c(1, -1, 0), demand = c(1, 1, 0), monetary = c(-1, -1, 1))
-    acc <- sign_restrict(mcmc, S, n_id = 3L, max_tries = 500L, verbose = FALSE)
+    acc <- sign_restrict(post, S, n_id = 3L, max_tries = 500L, verbose = FALSE)
     expect_gt(length(acc), 0)
     expect_true(all(sapply(acc, function(a) acpbvar:::check_sign(a$impact, S, 3L))))
 })
@@ -39,11 +39,11 @@ test_that("full identification (square S) behaves as before", {
 # --- restrictions beyond impact -------------------------------------------
 
 test_that("a matrix S with horizons > 0 is imposed at every horizon 0..horizons", {
-    sim  <- simulate_var_example(T = 200, seed = 42)
-    mcmc <- post_sim(sim$Y, p = 1L, R = 60L, seed = 1)
+    sim  <- simulate_var_example(n_obs = 200, seed = 42)
+    post <- post_sim(sim$Y, p = 1L, R = 60L, seed = 1)
     S <- rbind(supply = c(1, -1, 0), demand = c(1, 1, 0), monetary = c(-1, -1, 1))
     set.seed(1)
-    acc <- sign_restrict(mcmc, S, horizons = 3L, max_tries = 5000L, verbose = FALSE)
+    acc <- sign_restrict(post, S, horizons = 3L, max_tries = 5000L, verbose = FALSE)
     expect_gt(length(acc), 0)
     for (a in acc) {
         ir <- compute_irf(a$impact, a$B_rf, n = 3L, p = 1L, H = 3L)
@@ -52,24 +52,24 @@ test_that("a matrix S with horizons > 0 is imposed at every horizon 0..horizons"
 })
 
 test_that("horizons > 0 is at least as demanding as impact only", {
-    sim  <- simulate_var_example(T = 200, seed = 42)
-    mcmc <- post_sim(sim$Y, p = 1L, R = 60L, seed = 1)
+    sim  <- simulate_var_example(n_obs = 200, seed = 42)
+    post <- post_sim(sim$Y, p = 1L, R = 60L, seed = 1)
     S <- rbind(c(1, -1, 0), c(1, 1, 0), c(-1, -1, 1))
-    set.seed(1); a0 <- sign_restrict(mcmc, S, verbose = FALSE)
-    set.seed(1); a3 <- sign_restrict(mcmc, S, horizons = 3L, verbose = FALSE)
+    set.seed(1); a0 <- sign_restrict(post, S, verbose = FALSE)
+    set.seed(1); a3 <- sign_restrict(post, S, horizons = 3L, verbose = FALSE)
     expect_gte(mean(attr(a3, "n_tries")), mean(attr(a0, "n_tries")))
 })
 
 test_that("a 3-d array S imposes different signs at different horizons", {
-    sim  <- simulate_var_example(T = 200, seed = 42)
-    mcmc <- post_sim(sim$Y, p = 1L, R = 60L, seed = 1)
+    sim  <- simulate_var_example(n_obs = 200, seed = 42)
+    post <- post_sim(sim$Y, p = 1L, R = 60L, seed = 1)
     S <- rbind(c(1, -1, 0), c(1, 1, 0), c(-1, -1, 1))
     A <- array(0, c(3, 3, 3))
     A[, , 1] <- S          # full pattern on impact
     A[3, 3, 2] <- 1        # h = 1: rate still up after a monetary shock
     A[1, 1, 3] <- 1        # h = 2: output still up after a supply shock
     set.seed(1)
-    acc <- sign_restrict(mcmc, A, horizons = 2L, max_tries = 5000L, verbose = FALSE)
+    acc <- sign_restrict(post, A, horizons = 2L, max_tries = 5000L, verbose = FALSE)
     expect_gt(length(acc), 0)
     for (a in acc) {
         ir <- compute_irf(a$impact, a$B_rf, n = 3L, p = 1L, H = 2L)
@@ -80,11 +80,11 @@ test_that("a 3-d array S imposes different signs at different horizons", {
 })
 
 test_that("partial identification works with horizons > 0 and leaves the free column free", {
-    sim  <- simulate_var_example(T = 200, seed = 42)
-    mcmc <- post_sim(sim$Y, p = 1L, R = 60L, seed = 1)
+    sim  <- simulate_var_example(n_obs = 200, seed = 42)
+    post <- post_sim(sim$Y, p = 1L, R = 60L, seed = 1)
     S_part <- rbind(supply = c(1, -1, 0), demand = c(1, 1, 0))
     set.seed(1)
-    acc <- sign_restrict(mcmc, S_part, horizons = 2L, max_tries = 5000L, verbose = FALSE)
+    acc <- sign_restrict(post, S_part, horizons = 2L, max_tries = 5000L, verbose = FALSE)
     expect_gt(length(acc), 0)
     signs_third <- sapply(acc, function(a) sign(a$impact[1, 3]))
     expect_true(any(signs_third > 0) && any(signs_third < 0))   # third column unrestricted
@@ -97,23 +97,23 @@ test_that("partial identification works with horizons > 0 and leaves the free co
 # --- joint accept-reject (Chan 2022 replication code) ------------------------
 
 test_that("method = 'joint' draws one rotation per posterior draw and never warns", {
-    sim  <- simulate_var_example(T = 200, seed = 42)
-    mcmc <- post_sim(sim$Y, p = 1L, R = 200L, seed = 1)
+    sim  <- simulate_var_example(n_obs = 200, seed = 42)
+    post <- post_sim(sim$Y, p = 1L, R = 200L, seed = 1)
     S <- rbind(c(1, -1, 0), c(1, 1, 0), c(-1, -1, 1))
     set.seed(1)
-    expect_silent(acc <- sign_restrict(mcmc, S, method = "joint", verbose = FALSE))
+    expect_silent(acc <- sign_restrict(post, S, method = "joint", verbose = FALSE))
     expect_equal(attr(acc, "method"), "joint")
     expect_true(all(attr(acc, "n_tries") == 1L))
-    expect_equal(length(acc) + length(attr(acc, "failed_draws")), mcmc$spec$R)
-    expect_lt(length(acc), mcmc$spec$R)          # with three restricted shocks most single rotations fail
+    expect_equal(length(acc) + length(attr(acc, "failed_draws")), post$spec$R)
+    expect_lt(length(acc), post$spec$R)          # with three restricted shocks most single rotations fail
     for (a in acc) expect_true(acpbvar:::check_sign(a$impact, S, 3L))
 })
 
 test_that("method is validated and per_draw is the default", {
-    sim  <- simulate_var_example(T = 120, seed = 1)
-    mcmc <- post_sim(sim$Y, p = 1L, R = 20L, seed = 1)
+    sim  <- simulate_var_example(n_obs = 120, seed = 1)
+    post <- post_sim(sim$Y, p = 1L, R = 20L, seed = 1)
     S <- rbind(c(1, -1, 0), c(1, 1, 0))
-    expect_error(sign_restrict(mcmc, S, method = "chan"), "should be one of")
-    acc <- sign_restrict(mcmc, S, max_tries = 500L, verbose = FALSE)
+    expect_error(sign_restrict(post, S, method = "chan"), "should be one of")
+    acc <- sign_restrict(post, S, max_tries = 500L, verbose = FALSE)
     expect_equal(attr(acc, "method"), "per_draw")
 })

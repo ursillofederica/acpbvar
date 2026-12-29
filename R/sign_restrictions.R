@@ -39,7 +39,9 @@ check_sign <- function(impact, S, n_id, tol = 1e-12) {
 #' `2^n_id` sign flips on the columns are checked against the restrictions,
 #' and the first accepted rotation is stored.
 #'
-#' @param mcmc A posterior object produced by [post_sim()].
+#' @param post A posterior object produced by [post_sim()].
+#' @param mcmc Deprecated name of `post`, kept for code written for
+#'   version 0.2.0; it gives a warning.
 #' @param S Sign restrictions, with entries `+1`, `-1` or `0` (unrestricted).
 #'   Either an `n_id x n_var` matrix (rows: identified shocks, columns:
 #'   variables), imposed on the impulse responses at every horizon
@@ -85,8 +87,8 @@ check_sign <- function(impact, S, n_id, tol = 1e-12) {
 #'   indices of the posterior draws dropped after `max_tries`.
 #'
 #' @examples
-#' sim  <- simulate_var_example(T = 120, seed = 1)
-#' mcmc <- post_sim(sim$Y, p = 1L, R = 100L)
+#' sim  <- simulate_var_example(n_obs = 120, seed = 1)
+#' post <- post_sim(sim$Y, p = 1L, R = 100L)
 #'
 #' # Rows: identified shocks. Columns: variables (output, inflation, rate).
 #' # +1 / -1 restrict the sign of the impact response, 0 leaves it free.
@@ -94,7 +96,7 @@ check_sign <- function(impact, S, n_id, tol = 1e-12) {
 #'            demand   = c( 1,  1,  0),
 #'            monetary = c(-1, -1,  1))
 #'
-#' acc <- sign_restrict(mcmc, S, max_tries = 500L, verbose = FALSE)
+#' acc <- sign_restrict(post, S, max_tries = 500L, verbose = FALSE)
 #' length(acc)                           # accepted draws (one rotation each)
 #' acc[[1]]$impact                       # impact matrix of the first draw
 #' summary(attr(acc, "n_tries"))         # rotations screened per acceptance;
@@ -103,11 +105,11 @@ check_sign <- function(impact, S, n_id, tol = 1e-12) {
 #'
 #' # Partial identification: two shocks, the third column is left free
 #' S2  <- S[1:2, ]
-#' acc2 <- sign_restrict(mcmc, S2, max_tries = 500L, verbose = FALSE)
+#' acc2 <- sign_restrict(post, S2, max_tries = 500L, verbose = FALSE)
 #'
 #' # Same signs imposed on impact and on the next horizon (Uhlig 2005 uses
 #' # several): more demanding, so more rotations are screened per draw
-#' acc3 <- sign_restrict(mcmc, S, horizons = 1L, max_tries = 1000L, verbose = FALSE)
+#' acc3 <- sign_restrict(post, S, horizons = 1L, max_tries = 1000L, verbose = FALSE)
 #' summary(attr(acc3, "n_tries"))
 #'
 #' # Different signs at different horizons: one matrix per horizon
@@ -115,18 +117,22 @@ check_sign <- function(impact, S, n_id, tol = 1e-12) {
 #' A[, , 1] <- S            # impact: full pattern
 #' A[3, 3, 2] <- 1          # h = 1: interest rate still up after a monetary shock
 #' A[1, 1, 3] <- 1          # h = 2: output still up after a supply shock
-#' accA <- sign_restrict(mcmc, A, horizons = 2L, max_tries = 2000L, verbose = FALSE)
+#' accA <- sign_restrict(post, A, horizons = 2L, max_tries = 2000L, verbose = FALSE)
 #' @export
-sign_restrict <- function(mcmc, S, n_id = nrow(S), horizons = 0L,
+sign_restrict <- function(post, S, n_id = nrow(S), horizons = 0L,
                           method = c("per_draw", "joint"),
-                          max_tries = 10000, verbose = TRUE){
+                          max_tries = 10000, verbose = TRUE, mcmc){
 
+    if (!missing(mcmc)) {
+        warning("Argument `mcmc` is deprecated; use `post` instead.", call. = FALSE)
+        if (missing(post)) post <- mcmc
+    }
     method <- match.arg(method)
 
-    check_mcmc(mcmc)
+    check_post(post)
     check_count(horizons, "horizons", min = 0L)
     shock_names <- if (is.matrix(S)) rownames(S) else dimnames(S)[[1]]
-    S <- check_S(S, mcmc$spec$n, horizons)
+    S <- check_S(S, post$spec$n, horizons)
     check_count(n_id, "n_id", min = 1L, max = nrow(S))
     check_count(max_tries, "max_tries", min = 1L)
     if (!is.logical(verbose) || length(verbose) != 1 || is.na(verbose))
@@ -134,9 +140,9 @@ sign_restrict <- function(mcmc, S, n_id = nrow(S), horizons = 0L,
     # joint accept-reject (Chan 2022, replication code): one rotation per posterior draw
     if (method == "joint") max_tries <- 1L
 
-    R_tot <- mcmc$spec$R
-    n     <- mcmc$spec$n
-    p     <- mcmc$spec$p
+    R_tot <- post$spec$R
+    n     <- post$spec$n
+    p     <- post$spec$p
 
     n_flips <- expand.grid(rep(list(c(-1, 1)), n_id))
     flip_list <- lapply(seq_len(nrow(n_flips)), function(f){
@@ -158,7 +164,7 @@ sign_restrict <- function(mcmc, S, n_id = nrow(S), horizons = 0L,
 
     for (s in seq_len(R_tot)) {
         # recover reduced form
-        rf       <- recover_rf(mcmc$samples$theta[[s]], mcmc$samples$sigma2[s, ])
+        rf       <- recover_rf(post$samples$theta[[s]], post$samples$sigma2[s, ])
         Sigma_rf <- rf$Sigma_rf
         B_rf     <- rf$B_rf
 
@@ -246,7 +252,7 @@ sign_restrict <- function(mcmc, S, n_id = nrow(S), horizons = 0L,
     attr(accepted, "method") <- method
     attr(accepted, "max_tries") <- max_tries
     attr(accepted, "R") <- R_tot
-    attr(accepted, "var_names") <- mcmc$spec$var_names
+    attr(accepted, "var_names") <- post$spec$var_names
     attr(accepted, "shock_names") <- shock_names
     class(accepted) <- "acpbvar_signs"
     accepted

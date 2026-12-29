@@ -5,17 +5,18 @@
 \title{Structural identification via sign restrictions (RRWZ algorithm)}
 \usage{
 sign_restrict(
-  mcmc,
+  post,
   S,
   n_id = nrow(S),
   horizons = 0L,
   method = c("per_draw", "joint"),
   max_tries = 10000,
-  verbose = TRUE
+  verbose = TRUE,
+  mcmc
 )
 }
 \arguments{
-\item{mcmc}{A posterior object produced by \code{\link[=post_sim]{post_sim()}}.}
+\item{post}{A posterior object produced by \code{\link[=post_sim]{post_sim()}}.}
 
 \item{S}{Sign restrictions, with entries \code{+1}, \code{-1} or \code{0} (unrestricted).
 Either an \verb{n_id x n_var} matrix (rows: identified shocks, columns:
@@ -59,6 +60,9 @@ below \code{max_tries}: if it is close to it, the limit is binding and
 \code{max_tries} should be increased.}
 
 \item{verbose}{Logical; print a progress bar and acceptance summary.}
+
+\item{mcmc}{Deprecated name of \code{post}, kept for code written for
+version 0.2.0; it gives a warning.}
 }
 \value{
 A list of length equal to the number of accepted draws; each entry
@@ -77,8 +81,8 @@ sign normalisation on the diagonal of \code{R}); for each candidate, all
 and the first accepted rotation is stored.
 }
 \examples{
-sim  <- simulate_var_example(T = 120, seed = 1)
-mcmc <- post_sim(sim$Y, p = 1L, R = 100L)
+sim  <- simulate_var_example(n_obs = 120, seed = 1)
+post <- post_sim(sim$Y, p = 1L, R = 100L)
 
 # Rows: identified shocks. Columns: variables (output, inflation, rate).
 # +1 / -1 restrict the sign of the impact response, 0 leaves it free.
@@ -86,7 +90,7 @@ S <- rbind(supply   = c( 1, -1,  0),
            demand   = c( 1,  1,  0),
            monetary = c(-1, -1,  1))
 
-acc <- sign_restrict(mcmc, S, max_tries = 500L, verbose = FALSE)
+acc <- sign_restrict(post, S, max_tries = 500L, verbose = FALSE)
 length(acc)                           # accepted draws (one rotation each)
 acc[[1]]$impact                       # impact matrix of the first draw
 summary(attr(acc, "n_tries"))         # rotations screened per acceptance;
@@ -95,11 +99,11 @@ attr(acc, "failed_draws")             # draws dropped after max_tries
 
 # Partial identification: two shocks, the third column is left free
 S2  <- S[1:2, ]
-acc2 <- sign_restrict(mcmc, S2, max_tries = 500L, verbose = FALSE)
+acc2 <- sign_restrict(post, S2, max_tries = 500L, verbose = FALSE)
 
 # Same signs imposed on impact and on the next horizon (Uhlig 2005 uses
 # several): more demanding, so more rotations are screened per draw
-acc3 <- sign_restrict(mcmc, S, horizons = 1L, max_tries = 1000L, verbose = FALSE)
+acc3 <- sign_restrict(post, S, horizons = 1L, max_tries = 1000L, verbose = FALSE)
 summary(attr(acc3, "n_tries"))
 
 # Different signs at different horizons: one matrix per horizon
@@ -107,5 +111,5 @@ A <- array(0, c(3, 3, 3))
 A[, , 1] <- S            # impact: full pattern
 A[3, 3, 2] <- 1          # h = 1: interest rate still up after a monetary shock
 A[1, 1, 3] <- 1          # h = 2: output still up after a supply shock
-accA <- sign_restrict(mcmc, A, horizons = 2L, max_tries = 2000L, verbose = FALSE)
+accA <- sign_restrict(post, A, horizons = 2L, max_tries = 2000L, verbose = FALSE)
 }

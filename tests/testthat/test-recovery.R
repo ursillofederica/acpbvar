@@ -7,11 +7,11 @@
 
 skip_on_cran()
 
-sim  <- simulate_var_example(T = 400, seed = 20261008)
-mcmc <- post_sim(sim$Y, p = 1L, R = 1500L, seed = 20261008)
+sim  <- simulate_var_example(n_obs = 400, seed = 20261008)
+post <- post_sim(sim$Y, p = 1L, R = 1500L, seed = 20261008)
 
-rf <- lapply(seq_len(mcmc$spec$R), function(r)
-    recover_rf(mcmc$samples$theta[[r]], mcmc$samples$sigma2[r, ]))
+rf <- lapply(seq_len(post$spec$R), function(r)
+    recover_rf(post$samples$theta[[r]], post$samples$sigma2[r, ]))
 B_mean     <- Reduce(`+`, lapply(rf, `[[`, "B_rf"))     / length(rf)
 Sigma_mean <- Reduce(`+`, lapply(rf, `[[`, "Sigma_rf")) / length(rf)
 
@@ -29,8 +29,8 @@ test_that("reduced-form innovation covariance is recovered", {
 test_that("sign-identified impact matrix recovers the true signs", {
     S <- rbind(supply = c(1, -1, 0), demand = c(1, 1, 0), monetary = c(-1, -1, 1))
     set.seed(1)
-    acc <- sign_restrict(mcmc, S, max_tries = 2000L, verbose = FALSE)
-    expect_gt(length(acc), 0.9 * mcmc$spec$R)   # the identified set is rarely empty here
+    acc <- sign_restrict(post, S, max_tries = 2000L, verbose = FALSE)
+    expect_gt(length(acc), 0.9 * post$spec$R)   # the identified set is rarely empty here
     impact_mean <- Reduce(`+`, lapply(acc, `[[`, "impact")) / length(acc)
     restricted  <- S != 0
     expect_true(all(sign(t(impact_mean))[restricted] == S[restricted]))

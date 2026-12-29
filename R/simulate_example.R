@@ -12,14 +12,16 @@
 #' The simulation discards a burn-in of 100 observations to wash out the
 #' influence of the zero initial condition.
 #'
-#' @param T Integer; number of post-burn-in observations to return.
+#' @param n_obs Integer; number of post-burn-in observations to return.
+#' @param T Deprecated name of `n_obs`, kept for code written for version
+#'   0.2.0; it gives a warning.
 #'   Default `200`.
 #' @param seed Optional integer seed passed to [set.seed()]. Default `NULL`
 #'   (generator left untouched).
 #'
 #' @return A list with the following elements:
 #'   \describe{
-#'     \item{`Y`}{`T x 3` matrix of simulated observations on output,
+#'     \item{`Y`}{`n_obs x 3` matrix of simulated observations on output,
 #'       inflation, and the interest rate.}
 #'     \item{`impact_true`}{The `3 x 3` structural impact matrix used in the
 #'       DGP; columns index shocks (supply, demand, monetary).}
@@ -32,13 +34,17 @@
 #'   }
 #'
 #' @examples
-#' sim <- simulate_var_example(T = 200, seed = 42)
+#' sim <- simulate_var_example(n_obs = 200, seed = 42)
 #' head(sim$Y)
 #' sim$impact_true
 #'
 #' @export
-simulate_var_example <- function(T = 200, seed = NULL) {
-    check_count(T, "T", min = 10L)
+simulate_var_example <- function(n_obs = 200, seed = NULL, T) {
+    if (!missing(T)) {
+        warning("Argument `T` is deprecated; use `n_obs` instead.", call. = FALSE)
+        n_obs <- T
+    }
+    check_count(n_obs, "n_obs", min = 10L)
 
     if (!is.null(seed)) set.seed(seed)
     n <- 3
@@ -61,7 +67,7 @@ simulate_var_example <- function(T = 200, seed = NULL) {
     intercept_true <- c(0.05, 0.02, 0.03)
 
     burn    <- 100L
-    T_total <- T + burn
+    T_total <- n_obs + burn
 
     Y_full <- matrix(0, T_total, n)
     eps    <- matrix(stats::rnorm(T_total * n), T_total, n)

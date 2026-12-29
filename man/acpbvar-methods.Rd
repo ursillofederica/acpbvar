@@ -60,13 +60,13 @@ plain list or array documented in the respective function (subsetting an
 methods below.
 }
 \examples{
-sim  <- simulate_var_example(T = 120, seed = 1)
-mcmc <- post_sim(sim$Y, p = 1L, R = 200L, var_names = sim$var_names)
-mcmc
+sim  <- simulate_var_example(n_obs = 120, seed = 1)
+post <- post_sim(sim$Y, p = 1L, R = 200L, var_names = sim$var_names)
+post
 S    <- rbind(supply = c(1, -1, 0), demand = c(1, 1, 0), monetary = c(-1, -1, 1))
-acc  <- sign_restrict(mcmc, S, max_tries = 500L, verbose = FALSE)
+acc  <- sign_restrict(post, S, max_tries = 500L, verbose = FALSE)
 acc
-irfs <- collect_irfs(acc, n = 3L, p = 1L, H = 8L)
+irfs <- collect_irfs(acc, H = 8L)
 irfs
 summary(irfs, vars = "output", shocks = "monetary", horizons = c(0, 4, 8))
 plot(irfs, shocks = "monetary", mfrow = c(1, 3))

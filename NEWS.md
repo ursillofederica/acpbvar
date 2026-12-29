@@ -1,3 +1,22 @@
+# acpbvar (development version)
+
+* The posterior object is now called `post` throughout: the first argument of
+  `sign_restrict()` is `post` (formerly `mcmc`, a name left over from an early
+  version that sampled the hyperparameters by Metropolis-Hastings; the posterior
+  is simulated exactly). `sign_restrict(mcmc = ...)` still works, with a
+  deprecation warning.
+* `post_sim()` gains `verbose`, as in `sign_restrict()`; the progress bar can
+  also be turned off globally with `options(acpbvar.progress = FALSE)` (the old
+  option `mcmc.pb` is still read).
+* `collect_irfs()` and `compute_irf()` read the number of variables and the lag
+  order from the draws: `collect_irfs(accepted, H = 12)` is enough, and `n`
+  and `p`, if given, are checked against the draws. Existing calls are
+  unaffected.
+* Argument names follow one style: `build_s2(ar_lags = )` (formerly
+  `ar.lags`) and `simulate_var_example(n_obs = )` (formerly `T`, which is also
+  the shorthand for `TRUE` in R); the old names still work, with a deprecation
+  warning.
+
 # acpbvar 0.2.0
 
 * S3 classes with methods: `post_sim()` returns an `"acpbvar_post"`,

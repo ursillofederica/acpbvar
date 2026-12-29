@@ -4,12 +4,15 @@
 \alias{collect_irfs}
 \title{Collect impulse responses across accepted draws}
 \usage{
-collect_irfs(accepted, n, p, H)
+collect_irfs(accepted, n = NULL, p = NULL, H)
 }
 \arguments{
 \item{accepted}{The list of accepted draws returned by \code{\link[=sign_restrict]{sign_restrict()}}.}
 
-\item{n, p, H}{As in \code{\link[=compute_irf]{compute_irf()}}.}
+\item{n, p}{Optional, as in \code{\link[=compute_irf]{compute_irf()}}: by default they are read from
+the draws in \code{accepted}; if given, they must match them.}
+
+\item{H}{Maximum impulse-response horizon.}
 }
 \value{
 An object of class \code{"acpbvar_irf"}: a four-dimensional array of
@@ -23,12 +26,12 @@ Loops \code{\link[=compute_irf]{compute_irf()}} over the list of accepted rotati
 fourth dimension indexing the draw.
 }
 \examples{
-sim  <- simulate_var_example(T = 120, seed = 1)
-mcmc <- post_sim(sim$Y, p = 1L, R = 200L)
+sim  <- simulate_var_example(n_obs = 120, seed = 1)
+post <- post_sim(sim$Y, p = 1L, R = 200L)
 S    <- rbind(c(1, -1, 0), c(1, 1, 0), c(-1, -1, 1))
-acc  <- sign_restrict(mcmc, S, max_tries = 500L, verbose = FALSE)
+acc  <- sign_restrict(post, S, max_tries = 500L, verbose = FALSE)
 
-irfs <- collect_irfs(acc, n = 3L, p = 1L, H = 8L)
+irfs <- collect_irfs(acc, H = 8L)
 dim(irfs)                   # variable x horizon x shock x accepted draw
 
 # Posterior median and 68\% band of variable 1 to shock 3, horizons 0..8

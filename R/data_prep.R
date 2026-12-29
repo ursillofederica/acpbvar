@@ -24,7 +24,7 @@
 #'   }
 #'
 #' @examples
-#' sim <- simulate_var_example(T = 120, seed = 1)
+#' sim <- simulate_var_example(n_obs = 120, seed = 1)
 #' dat <- build_yX(sim$Y, p = 1L)
 #'
 #' length(dat$y_list)          # one response vector per equation
@@ -78,14 +78,16 @@ build_yX <- function(Y, p) {
 
 #' Estimate residual variances from univariate AR fits
 #'
-#' For each variable, fits an AR(`ar.lags`) with intercept by ordinary least
+#' For each variable, fits an AR(`ar_lags`) with intercept by ordinary least
 #' squares and returns the mean of the squared residuals, as in the
 #' replication code of Chan (2022). The resulting variances enter the
 #' asymmetric Minnesota prior as scaling factors. Series too short for the
-#' fit (fewer than `ar.lags + 3` observations) get their sample variance.
+#' fit (fewer than `ar_lags + 3` observations) get their sample variance.
 #'
 #' @param y_list A list of `n` response vectors, as produced by [build_yX()].
-#' @param ar.lags Integer; order of the univariate autoregression. Default `4`.
+#' @param ar_lags Integer; order of the univariate autoregression. Default `4`.
+#' @param ar.lags Deprecated name of `ar_lags`, kept for code written for
+#'   version 0.2.0; it gives a warning.
 #'
 #' @return A list with elements:
 #'   \describe{
@@ -94,28 +96,32 @@ build_yX <- function(Y, p) {
 #'   }
 #'
 #' @examples
-#' sim <- simulate_var_example(T = 120, seed = 1)
+#' sim <- simulate_var_example(n_obs = 120, seed = 1)
 #' dat <- build_yX(sim$Y, p = 1L)
 #' s2  <- build_s2(dat$y_list)$s2
 #' s2                          # AR(4) residual variances, one per variable;
 #'                             # they scale the Minnesota prior
 #' @export
-build_s2 <- function(y_list, ar.lags = 4) {
+build_s2 <- function(y_list, ar_lags = 4, ar.lags) {
+    if (!missing(ar.lags)) {
+        warning("Argument `ar.lags` is deprecated; use `ar_lags` instead.", call. = FALSE)
+        ar_lags <- ar.lags
+    }
     if (!is.list(y_list) || length(y_list) < 1 || !all(vapply(y_list, is.numeric, logical(1))))
         stop("`y_list` must be a non-empty list of numeric vectors, as returned by build_yX().", call. = FALSE)
-    check_count(ar.lags, "ar.lags", min = 1L)
+    check_count(ar_lags, "ar_lags", min = 1L)
 
     n  <- length(y_list)
     s2 <- numeric(n)
     for (i in seq_len(n)) {
         y_i <- y_list[[i]]
-        if (length(y_i) <= ar.lags + 2) {
+        if (length(y_i) <= ar_lags + 2) {
             s2[i] <- stats::var(y_i)        # too short for the AR fit: fall back to the sample variance
             next
         }
-        # OLS AR(ar.lags) with intercept; s2 = mean of squared residuals,
+        # OLS AR(ar_lags) with intercept; s2 = mean of squared residuals,
         # as in get_resid_var.m of Chan (2022)
-        E   <- stats::embed(y_i, ar.lags + 1)
+        E   <- stats::embed(y_i, ar_lags + 1)
         fit <- stats::lm.fit(cbind(1, E[, -1, drop = FALSE]), E[, 1])
         s2[i] <- mean(fit$residuals^2)
     }

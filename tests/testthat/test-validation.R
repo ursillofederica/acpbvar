@@ -1,7 +1,7 @@
 # Argument validation: every exported function must fail early with a message
 # that names the offending argument.
 
-sim <- simulate_var_example(T = 80, seed = 7)
+sim <- simulate_var_example(n_obs = 80, seed = 7)
 Y   <- sim$Y
 
 test_that("post_sim validates its inputs", {
@@ -28,24 +28,24 @@ test_that("build_yX, build_s2 and optim_hyper validate their inputs", {
     expect_error(optim_hyper(dat$y_list, dat$X_list, 1L, s2, init = c(0.1, -0.1)), "`init`")
 })
 
-test_that("sign_restrict validates mcmc, S and the integer arguments", {
-    mcmc <- post_sim(Y, p = 1L, R = 5L)
+test_that("sign_restrict validates post, S and the integer arguments", {
+    post <- post_sim(Y, p = 1L, R = 5L)
     S <- rbind(c(1, -1, 0), c(1, 1, 0), c(-1, -1, 1))
     expect_error(sign_restrict(list(), S), "post_sim")
-    expect_error(sign_restrict(mcmc, S[, 1:2]), "columns")
+    expect_error(sign_restrict(post, S[, 1:2]), "columns")
     S2 <- S; S2[1, 1] <- 2
-    expect_error(sign_restrict(mcmc, S2), "\\{-1, 0, 1\\}")
+    expect_error(sign_restrict(post, S2), "\\{-1, 0, 1\\}")
     S0 <- S; S0[3, ] <- 0
-    expect_error(sign_restrict(mcmc, S0), "all zero")
-    expect_error(sign_restrict(mcmc, S, n_id = 4), "`n_id`")
-    expect_error(sign_restrict(mcmc, S, max_tries = 0), "`max_tries`")
-    expect_error(sign_restrict(mcmc, S, verbose = NA), "`verbose`")
+    expect_error(sign_restrict(post, S0), "all zero")
+    expect_error(sign_restrict(post, S, n_id = 4), "`n_id`")
+    expect_error(sign_restrict(post, S, max_tries = 0), "`max_tries`")
+    expect_error(sign_restrict(post, S, verbose = NA), "`verbose`")
 })
 
 test_that("collect_irfs, compute_irf and plot_irfs validate their inputs", {
-    mcmc <- post_sim(Y, p = 1L, R = 5L)
+    post <- post_sim(Y, p = 1L, R = 5L)
     S <- rbind(c(1, -1, 0), c(1, 1, 0), c(-1, -1, 1))
-    acc <- sign_restrict(mcmc, S, max_tries = 500L, verbose = FALSE)
+    acc <- sign_restrict(post, S, max_tries = 500L, verbose = FALSE)
     expect_error(collect_irfs(list(), n = 3L, p = 1L, H = 4L), "empty")
     expect_error(collect_irfs(acc, n = 2L, p = 1L, H = 4L), "`n` = 2")
     expect_error(collect_irfs(acc, n = 3L, p = 2L, H = 4L), "`p` = 2")
@@ -60,7 +60,7 @@ test_that("collect_irfs, compute_irf and plot_irfs validate their inputs", {
 test_that("recover_rf and simulate_var_example validate their inputs", {
     expect_error(recover_rf(list(1, 2), c(1)), "same length")
     expect_error(recover_rf(list(1, 2), c(1, -1)), "positive variances")
-    expect_error(simulate_var_example(T = 3), "`T`")
+    expect_error(simulate_var_example(n_obs = 3), "`n_obs`")
 })
 
 test_that("check_S accepts a matrix or a 3-d array and rejects the rest", {
@@ -74,14 +74,14 @@ test_that("check_S accepts a matrix or a 3-d array and rejects the rest", {
     A0 <- A; A0[2, , ] <- 0
     expect_error(acpbvar:::check_S(A0, 3, horizons = 2L), "all zero")
     expect_error(acpbvar:::check_S(1:3, 3), "3-d array")
-    sim  <- simulate_var_example(T = 80, seed = 7)
-    mcmc <- post_sim(sim$Y, p = 1L, R = 5L)
-    expect_error(sign_restrict(mcmc, S, horizons = -1), "`horizons`")
-    expect_error(sign_restrict(mcmc, S, horizons = 1.5), "`horizons`")
+    sim  <- simulate_var_example(n_obs = 80, seed = 7)
+    post <- post_sim(sim$Y, p = 1L, R = 5L)
+    expect_error(sign_restrict(post, S, horizons = -1), "`horizons`")
+    expect_error(sign_restrict(post, S, horizons = 1.5), "`horizons`")
 })
 
 test_that("build_s2 matches an OLS AR(4) fit with intercept (mean squared residuals)", {
-    sim <- simulate_var_example(T = 150, seed = 3)
+    sim <- simulate_var_example(n_obs = 150, seed = 3)
     dat <- build_yX(sim$Y, p = 1L)
     s2  <- build_s2(dat$y_list)$s2
     y   <- dat$y_list[[2]]
@@ -92,7 +92,7 @@ test_that("build_s2 matches an OLS AR(4) fit with intercept (mean squared residu
 })
 
 test_that("elicit = 'reduced' adds the Supplement Section 2 correction and leaves the rest unchanged", {
-    sim <- simulate_var_example(T = 120, seed = 1)
+    sim <- simulate_var_example(n_obs = 120, seed = 1)
     dat <- build_yX(sim$Y, p = 1L)
     s2  <- build_s2(dat$y_list)$s2
     a <- build_prior_asym(dat$y_list, 1L, s2, 0.04, 0.004)
@@ -112,4 +112,44 @@ test_that("elicit = 'reduced' adds the Supplement Section 2 correction and leave
     expect_equal(bu$V_beta[[2]] - (au$V_beta[[2]] + au$V_beta[[1]]), c(0, 1 / s2[1], 0, 0))
 
     expect_error(build_prior_asym(dat$y_list, 1L, s2, 0.04, 0.004, elicit = "foo"))
+})
+
+test_that("the deprecated argument name `mcmc` still works, with a warning", {
+    set.seed(1)
+    sim  <- simulate_var_example(n_obs = 60L, seed = 1L)
+    post <- post_sim(sim$Y, p = 1L, R = 5L, seed = 1L)
+    S <- matrix(c(1, -1, 1), nrow = 1)
+    expect_warning(acc_old <- sign_restrict(mcmc = post, S = S, max_tries = 200L, verbose = FALSE),
+                   "deprecated")
+    set.seed(1)
+    acc_old2 <- suppressWarnings(sign_restrict(mcmc = post, S = S, max_tries = 200L, verbose = FALSE))
+    set.seed(1)
+    acc_new  <- sign_restrict(post = post, S = S, max_tries = 200L, verbose = FALSE)
+    expect_identical(acc_old2, acc_new)
+})
+
+test_that("collect_irfs() and compute_irf() read n and p from the draws", {
+    sim  <- simulate_var_example(n_obs = 80L, seed = 2L)
+    post <- post_sim(sim$Y, p = 2L, R = 5L, seed = 2L)
+    S <- matrix(c(1, -1, 1), nrow = 1)
+    acc <- sign_restrict(post, S, max_tries = 500L, verbose = FALSE)
+    expect_identical(collect_irfs(acc, H = 4L), collect_irfs(acc, n = 3L, p = 2L, H = 4L))
+    expect_identical(compute_irf(acc[[1]]$impact, acc[[1]]$B_rf, H = 3L),
+                     compute_irf(acc[[1]]$impact, acc[[1]]$B_rf, 3L, 2L, 3L))
+    expect_error(collect_irfs(acc, p = 1L, H = 4L), "`p` = 1")
+})
+
+test_that("deprecated argument names ar.lags and T still work, with a warning", {
+    sim <- simulate_var_example(n_obs = 60L, seed = 3L)
+    expect_warning(sim_old <- simulate_var_example(T = 60L, seed = 3L), "deprecated")
+    expect_identical(sim_old, sim)
+    dat <- build_yX(sim$Y, p = 1L)
+    expect_warning(s_old <- build_s2(dat$y_list, ar.lags = 2), "deprecated")
+    expect_identical(s_old, build_s2(dat$y_list, ar_lags = 2))
+})
+
+test_that("post_sim() validates verbose", {
+    sim <- simulate_var_example(n_obs = 60L, seed = 3L)
+    expect_error(post_sim(sim$Y, p = 1L, R = 5L, verbose = NA), "`verbose`")
+    expect_s3_class(post_sim(sim$Y, p = 1L, R = 5L, verbose = FALSE), "acpbvar_post")
 })

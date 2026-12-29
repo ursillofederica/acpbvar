@@ -1,15 +1,15 @@
 # S3 classes and methods: the objects stay the documented list/array; the
 # methods only read them. Small model so that the file runs in seconds.
 
-sim  <- simulate_var_example(T = 120, seed = 3)
-mcmc <- post_sim(sim$Y, p = 1L, R = 150L, var_names = sim$var_names, seed = 3)
+sim  <- simulate_var_example(n_obs = 120, seed = 3)
+post <- post_sim(sim$Y, p = 1L, R = 150L, var_names = sim$var_names, seed = 3)
 S    <- rbind(supply = c(1, -1, 0), demand = c(1, 1, 0), monetary = c(-1, -1, 1))
-acc  <- sign_restrict(mcmc, S, max_tries = 500L, verbose = FALSE)
+acc  <- sign_restrict(post, S, max_tries = 500L, verbose = FALSE)
 irfs <- collect_irfs(acc, n = 3L, p = 1L, H = 6L)
 
 test_that("returned objects carry their class and remain the documented structures", {
-    expect_s3_class(mcmc, "acpbvar_post")
-    expect_true(is.list(mcmc) && all(c("samples", "spec", "dat") %in% names(mcmc)))
+    expect_s3_class(post, "acpbvar_post")
+    expect_true(is.list(post) && all(c("samples", "spec", "dat") %in% names(post)))
     expect_s3_class(acc, "acpbvar_signs")
     expect_true(is.list(acc) && all(c("impact", "B_rf") %in% names(acc[[1]])))
     expect_s3_class(irfs, "acpbvar_irf")
@@ -23,14 +23,14 @@ test_that("returned objects carry their class and remain the documented structur
 })
 
 test_that("names are padded under partial identification", {
-    acc2  <- sign_restrict(mcmc, S[1:2, ], max_tries = 500L, verbose = FALSE)
+    acc2  <- sign_restrict(post, S[1:2, ], max_tries = 500L, verbose = FALSE)
     irfs2 <- collect_irfs(acc2, n = 3L, p = 1L, H = 2L)
     expect_equal(dimnames(irfs2)[[3]], c("supply", "demand", "Shock 3"))
 })
 
 test_that("print methods run and mention the key quantities", {
-    expect_output(print(mcmc), "3 variables, 1 lags")
-    expect_output(print(mcmc), "kappa1")
+    expect_output(print(post), "3 variables, 1 lags")
+    expect_output(print(post), "kappa1")
     expect_output(print(acc), "accepted")
     expect_output(print(acc), "rotations per accepted draw")
     expect_output(print(irfs), "3 variables x 6 horizons")

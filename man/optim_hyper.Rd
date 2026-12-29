@@ -52,7 +52,7 @@ likelihood is evaluated under the prior selected by \code{elicit}, so that the
 tightness is optimised for the prior actually used in estimation.
 }
 \examples{
-sim <- simulate_var_example(T = 120, seed = 1)
+sim <- simulate_var_example(n_obs = 120, seed = 1)
 dat <- build_yX(sim$Y, p = 1L)
 s2  <- build_s2(dat$y_list)$s2
 
