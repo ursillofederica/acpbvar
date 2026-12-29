@@ -91,3 +91,47 @@ test_that("nobs is the effective sample size", {
     expect_equal(nobs(post), nrow(sim$Y) - 2L)
     expect_equal(nobs(post), nrow(residuals(post)))
 })
+
+test_that("plot of the posterior draws the marginal likelihood surface and profiles", {
+    grDevices::pdf(NULL); on.exit(grDevices::dev.off())
+    op <- graphics::par("mfrow", "mar")
+    r  <- plot(post, n = 11, span = 1)
+    expect_identical(graphics::par("mfrow", "mar"), op)
+    expect_equal(dim(r$log_ml), c(11, 11))
+    expect_equal(r$log_ml[6, 6], post$spec$log_ml)                 # optimum at the centre of the grid
+    expect_equal(r$relative[6, 6], 0)
+    expect_lte(max(r$relative), 1e-5)                               # no grid point above the optimum
+    expect_equal(r$profile$kappa1, apply(r$relative, 1, max))
+    expect_equal(r$grid$kappa1[6], unname(post$spec$kappa["kappa1"]))
+    expect_equal(r$log_ml[2, 9], log_mlik_asym(post$dat$y_list, post$dat$X_list, 2L, post$spec$s2,
+                                               r$grid$kappa1[2], r$grid$kappa2[9], post$spec$kappa3,
+                                               post$spec$unit_root_mean, post$spec$elicit))
+    expect_warning(plot(post, n = 5, span = 0.01), NA)
+    expect_error(plot(post, n = 4), "odd integer")
+    expect_error(plot(post, span = 0), "positive")
+})
+
+test_that("sufficient statistics leave the marginal likelihood unchanged", {
+    old_lml <- function(y_list, X_list, prior) {          # the computation before suff_stats, from the raw data
+        tot <- 0
+        for (i in seq_along(y_list)) {
+            y <- y_list[[i]]; X <- X_list[[i]]; TT <- nrow(X)
+            Vinv <- 1 / prior$V[[i]]; m <- prior$m[[i]]
+            K <- crossprod(X) + diag(Vinv); UK <- chol(K)
+            th <- backsolve(UK, forwardsolve(t(UK), Vinv * m + drop(crossprod(X, y))))
+            S_hat <- prior$S[i] + 0.5 * (drop(crossprod(y)) + sum(m * Vinv * m) - drop(crossprod(th, K %*% th)))
+            nu_post <- prior$nu[i] + TT / 2
+            tot <- tot - 0.5 * TT * log(2 * pi) + 0.5 * sum(log(Vinv)) - sum(log(diag(UK))) +
+                lgamma(nu_post) - lgamma(prior$nu[i]) + prior$nu[i] * log(prior$S[i]) - nu_post * log(S_hat)
+        }
+        tot
+    }
+    d <- post$dat; s2 <- post$spec$s2
+    for (el in c("structural", "reduced")) for (urm in c(FALSE, TRUE)) {
+        pr <- build_prior_asym(d$y_list, 2L, s2, 0.3, 0.07, 100, urm, elicit = el)
+        new <- log_mlik_asym(d$y_list, d$X_list, 2L, s2, 0.3, 0.07, 100, urm, elicit = el)
+        expect_equal(new, old_lml(d$y_list, d$X_list, pr), tolerance = 1e-12)
+        expect_identical(new, log_mlik_asym(d$y_list, d$X_list, 2L, s2, 0.3, 0.07, 100, urm, elicit = el,
+                                            suff = suff_stats(d$y_list, d$X_list)))
+    }
+})

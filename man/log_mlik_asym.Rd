@@ -13,7 +13,8 @@ log_mlik_asym(
   kappa2,
   kappa3 = 100,
   unit_root_mean = FALSE,
-  elicit = c("structural", "reduced")
+  elicit = c("structural", "reduced"),
+  suff = NULL
 )
 }
 \arguments{
@@ -42,6 +43,10 @@ Supplement, Section 2): prior means are unchanged and the prior variance
 of equation \code{i} is augmented by the sum, over the equations ordered
 before it, of their prior variances plus their squared prior means
 divided by the residual variance.}
+
+\item{suff}{Optional list of sufficient statistics from \code{suff_stats()};
+computed from \code{y_list} and \code{X_list} if \code{NULL}. Passing it avoids
+recomputing \verb{X'X} at every evaluation.}
 }
 \value{
 Numeric scalar, the joint log marginal likelihood.

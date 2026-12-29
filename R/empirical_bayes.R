@@ -1,3 +1,17 @@
+# Sufficient statistics of each equation (X'X, X'y, y'y, TT): they do not
+# depend on the hyperparameters, so they are computed once and reused by
+# log_mlik_asym() at every evaluation (internal)
+suff_stats <- function(y_list, X_list) {
+    Map(function(y, X) {
+        list(
+            XtX = crossprod(X),
+            Xty = drop(crossprod(X, y)),
+            yty = drop(crossprod(y)),
+            TT  = nrow(X)
+        )
+    }, y_list, X_list)
+}
+
 #' Closed-form log marginal likelihood under the asymmetric Minnesota prior
 #'
 #' Returns the log marginal likelihood of the data under the asymmetric A-form
@@ -8,15 +22,19 @@
 #'
 #' @inheritParams build_prior_asym
 #' @param X_list Per-equation regressor matrices as produced by [build_yX()].
+#' @param suff Optional list of sufficient statistics from `suff_stats()`;
+#'   computed from `y_list` and `X_list` if `NULL`. Passing it avoids
+#'   recomputing `X'X` at every evaluation.
 #'
 #' @return Numeric scalar, the joint log marginal likelihood.
 #'
 #' @keywords internal
 log_mlik_asym <- function(y_list, X_list, p, s2, kappa1, kappa2,
                           kappa3 = 100, unit_root_mean = FALSE,
-                          elicit = c("structural", "reduced")) {
+                          elicit = c("structural", "reduced"), suff = NULL) {
 
     elicit <- match.arg(elicit)
+    if (is.null(suff)) suff <- suff_stats(y_list, X_list)
     prior <- build_prior_asym(y_list, p, s2, kappa1, kappa2, kappa3, unit_root_mean,
                               elicit = elicit)
     m_i   <- prior$m
@@ -29,22 +47,21 @@ log_mlik_asym <- function(y_list, X_list, p, s2, kappa1, kappa2,
 
     for (i in seq_len(n)) {
 
-        y  <- y_list[[i]]
-        X  <- X_list[[i]]
-        TT <- nrow(X)
+        ss <- suff[[i]]
+        TT <- ss$TT
 
         Vinv <- 1 / V_i[[i]]
         m    <- m_i[[i]]
 
         # K_theta = V^{-1} + X'X
-        K  <- crossprod(X) + diag(Vinv)
+        K  <- ss$XtX + diag(Vinv)
         UK <- chol(K)
 
-        q         <- Vinv * m + drop(crossprod(X, y))
+        q         <- Vinv * m + ss$Xty
         z         <- forwardsolve(t(UK), q)
         theta_hat <- backsolve(UK, z)
 
-        yy         <- drop(crossprod(y))
+        yy         <- ss$yty
         m_Vinv_m   <- sum(m * Vinv * m)
         correction <- drop(crossprod(theta_hat, K %*% theta_hat))
         S_hat      <- S_i[i] + 0.5 * (yy + m_Vinv_m - correction)
@@ -109,11 +126,12 @@ optim_hyper <- function(y_list, X_list, p, s2,
     if (length(init) != 2 || !is.numeric(init) || any(init <= 0))
         stop("`init` must be two positive starting values c(kappa1, kappa2).", call. = FALSE)
 
+    suff <- suff_stats(y_list, X_list)     # computed once, reused at every evaluation
     neg_log_ml <- function(log_kappa) {
         k1 <- exp(log_kappa[1])
         k2 <- exp(log_kappa[2])
         -log_mlik_asym(y_list, X_list, p, s2, k1, k2, kappa3, unit_root_mean,
-                       elicit = elicit)
+                       elicit = elicit, suff = suff)
     }
 
     opt <- stats::optim(log(init), neg_log_ml, method = "Nelder-Mead",

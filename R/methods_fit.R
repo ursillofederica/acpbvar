@@ -193,3 +193,137 @@ nobs.acpbvar_post <- function(object, ...) {
     check_post(object)
     object$spec$TT
 }
+
+#' Plot the marginal likelihood around the Empirical Bayes hyperparameters
+#'
+#' Evaluates the log marginal likelihood of the model on a grid of
+#' `(log kappa1, log kappa2)` centred on the Empirical Bayes estimates and
+#' draws, relative to its value at the optimum, the contour plot of the
+#' surface and the profile of each hyperparameter, that is the maximum over
+#' the grid of the other hyperparameter. The plot shows whether the
+#' optimiser reached the maximum and how flat the surface is around it;
+#' tilted contours indicate that the two hyperparameters interact.
+#'
+#' @param x An object returned by [post_sim()].
+#' @param y Not used.
+#' @param n Number of grid points per hyperparameter, an odd integer of at
+#'   least 3, so that the optimum is the centre of the grid. Default `51`
+#'   (`n^2` evaluations of the marginal likelihood).
+#' @param span Half-width of the grid on the log scale: the grid runs from
+#'   `log(kappa) - span` to `log(kappa) + span`. Default `2`.
+#' @param nlevels Number of contour levels. Default `12`.
+#' @param col Colour of the contours and profiles. Default `"#1F3A5F"`.
+#' @param col_opt Colour marking the optimum. Default `"#B23A48"`.
+#' @param ... Further arguments passed to [graphics::contour()].
+#'
+#' @return Called for its side effect (three panels: contour plot, profile
+#'   of `kappa1`, profile of `kappa2`). Invisibly, a list with `grid` (the
+#'   values of `kappa1` and `kappa2`), `log_ml` (the `n x n` matrix of log
+#'   marginal likelihoods, rows indexing `kappa1`), `relative` (the same
+#'   minus the value at the optimum) and `profile` (the two relative
+#'   profiles). A warning is issued if a grid point exceeds the optimum found
+#'   by the optimiser, or if a profile reaches the edge of the grid.
+#'
+#' @examples
+#' sim  <- simulate_var_example(n_obs = 150, seed = 1)
+#' post <- post_sim(sim$Y, p = 1L, R = 50L, verbose = FALSE)
+#' plot(post, n = 21)
+#' @export
+plot.acpbvar_post <- function(x, y, n = 51, span = 2, nlevels = 12,
+                              col = "#1F3A5F", col_opt = "#B23A48", ...) {
+    check_post(x)
+    h  <- hyper(x)
+    sp <- x$spec
+
+    # convergence check: the plot is the diagnostic, so warn and go on
+    if (h$convergence != 0)
+        warning("The hyperparameter optimisation did not converge (code ", h$convergence,
+                "): the plot shows where the optimiser stopped.", call. = FALSE)
+
+    # dimension checks
+    if (length(n) != 1L || !is.numeric(n) || !is.finite(n) || n < 3 || n %% 2 != 1)
+        stop("`n` must be an odd integer greater than or equal to 3.", call. = FALSE)
+    if (length(span) != 1L || !is.numeric(span) || !is.finite(span) || span <= 0)
+        stop("`span` must be a positive number.", call. = FALSE)
+
+    # parameter grids
+    k1 <- exp(seq(log(h$kappa1) - span, log(h$kappa1) + span, length.out = n))
+    k2 <- exp(seq(log(h$kappa2) - span, log(h$kappa2) + span, length.out = n))
+
+    # Z[i, j] = log p(Y | kappa1_i, kappa2_j, kappa3)
+    suff <- suff_stats(x$dat$y_list, x$dat$X_list)
+    Z <- sapply(k2, function(b) {
+        sapply(k1, function(a) {
+            log_mlik_asym(x$dat$y_list, x$dat$X_list, sp$p, sp$s2,
+                          a, b, sp$kappa3, sp$unit_root_mean, elicit = sp$elicit, suff = suff)
+        })
+    })
+    if (any(!is.finite(Z)))
+        stop("Non-finite log marginal likelihood values on the grid; try a smaller `span`.", call. = FALSE)
+
+    # relative log marginal likelihood
+    Z_rel <- Z - h$log_ml
+    if (max(Z_rel) > 1e-5)
+        warning("A grid point exceeds the optimum found by the optimiser by ",
+                format(signif(max(Z_rel), 3)), ": the Empirical Bayes estimates may not be the maximum.",
+                call. = FALSE)
+
+    # profile log marginal likelihoods (maximum over the grid of the other hyperparameter)
+    prof_k1 <- apply(Z_rel, 1, max)
+    prof_k2 <- apply(Z_rel, 2, max)
+    at_edge <- c(apply(Z_rel, 1, which.max), apply(Z_rel, 2, which.max)) %in% c(1L, n)
+    if (any(at_edge))
+        warning("The profile reaches the edge of the grid: increase `span` to see the maximum.",
+                call. = FALSE)
+
+    # graphical parameters
+    op <- graphics::par(no.readonly = TRUE)
+    on.exit(graphics::par(op))
+    graphics::par(mfrow = c(1, 3), mar = c(4, 4.2, 2.4, 1), mgp = c(2.4, 0.6, 0))
+    lk1 <- log(k1); lk2 <- log(k2)
+    l1  <- log(h$kappa1); l2 <- log(h$kappa2)
+    col_grid <- "grey92"
+    frame <- function(xv, yv) {
+        graphics::abline(v = pretty(xv), h = pretty(yv), col = col_grid)
+        graphics::axis(1, col = NA, col.ticks = "grey60", cex.axis = 0.85, tcl = -0.25)
+        graphics::axis(2, las = 1, col = NA, col.ticks = "grey60", cex.axis = 0.85, tcl = -0.25)
+    }
+
+    # contour plot
+    graphics::plot(NA, xlim = range(lk1), ylim = range(lk2), axes = FALSE,
+                   xlab = expression(log(kappa[1])), ylab = expression(log(kappa[2])))
+    frame(lk1, lk2)
+    graphics::contour(lk1, lk2, Z_rel, nlevels = nlevels, col = col, lwd = 1.3,
+                      labcex = 0.7, add = TRUE, ...)
+    graphics::abline(v = l1, h = l2, col = "grey65", lty = 3)
+    graphics::points(l1, l2, pch = 19, col = col_opt, cex = 1.4)
+    graphics::title("Log marginal likelihood (relative)", adj = 0, font.main = 1, cex.main = 1)
+
+    # profile of kappa1
+    graphics::plot(NA, xlim = range(lk1), ylim = range(prof_k1, 0), axes = FALSE,
+                   xlab = expression(log(kappa[1])), ylab = "Relative profile log ML")
+    frame(lk1, prof_k1)
+    graphics::abline(v = l1, col = col_opt, lty = 2)
+    graphics::abline(h = 0, col = "grey40", lty = 3)
+    graphics::lines(lk1, prof_k1, lwd = 2.5, col = col)
+    graphics::points(l1, 0, pch = 19, col = col_opt)
+    graphics::title(expression("Profile of " * kappa[1]), adj = 0, font.main = 1, cex.main = 1)
+
+    # profile of kappa2
+    graphics::plot(NA, xlim = range(lk2), ylim = range(prof_k2, 0), axes = FALSE,
+                   xlab = expression(log(kappa[2])), ylab = "Relative profile log ML")
+    frame(lk2, prof_k2)
+    graphics::abline(v = l2, col = col_opt, lty = 2)
+    graphics::abline(h = 0, col = "grey40", lty = 3)
+    graphics::lines(lk2, prof_k2, lwd = 2.5, col = col)
+    graphics::points(l2, 0, pch = 19, col = col_opt)
+    graphics::title(expression("Profile of " * kappa[2]), adj = 0, font.main = 1, cex.main = 1)
+
+    # return results
+    invisible(list(
+        grid     = list(kappa1 = k1, kappa2 = k2),
+        log_ml   = Z,
+        relative = Z_rel,
+        profile  = list(kappa1 = prof_k1, kappa2 = prof_k2)
+    ))
+}

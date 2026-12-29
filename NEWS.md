@@ -46,6 +46,10 @@
   impact responses to the identified shocks, with median, credible interval
   and the imposed signs. `sign_restrict()` now also stores `n_id` and the
   impact sign restrictions as attributes.
+* New `plot()` method for the posterior: contour plot of the log marginal
+  likelihood around the Empirical Bayes hyperparameters and profiles of
+  `kappa1` and `kappa2`, relative to the optimum, with a warning if the grid
+  finds a higher value than the optimiser.
 * New `hyper()` extracts the Empirical Bayes hyperparameters of a fit (the
   same `"acpbvar_hyper"` object returned by `optim_hyper()`), and
   `as.data.frame()` turns impulse responses into a long data frame with the
