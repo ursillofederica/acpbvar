@@ -205,3 +205,22 @@ test_that("plot of the accepted draws runs, selects and restores the graphics st
     expect_error(plot(acc, probs = c(0.9, 0.1)), "increasing")
     expect_error(plot(acc, shocks = "fiscal"), "not found")
 })
+
+test_that("printed tables fit the console width, wide ones continue in column blocks", {
+    irfs12 <- collect_irfs(acc, H = 12L)
+    op <- options(width = 80L); on.exit(options(op), add = TRUE)
+    for (w in c(70L, 40L)) {
+        options(width = w)
+        out <- c(capture.output(summary(acc)),
+                 capture.output(summary(irfs12, vars = "output", shocks = "monetary")),
+                 capture.output(summary(post)),
+                 capture.output(print(build_s2(build_yX(sim$Y, p = 1L)))))
+        expect_true(all(nchar(out) <= w), info = paste("width", w))
+    }
+    options(width = 70L)
+    out <- capture.output(summary(irfs12, vars = "output", shocks = "monetary"))
+    expect_length(grep("^ +h[0-9]+ ", out), 2L)                  # horizons 0..12 in two blocks
+    expect_true(all(paste0("h", 0:12) %in% unlist(strsplit(trimws(out[grep("^ +h[0-9]+ ", out)]), " +"))))
+    s <- capture.output(summary(acc))
+    expect_true(all(c("supply", "demand", "monetary") %in% unlist(strsplit(trimws(s), " +"))))
+})

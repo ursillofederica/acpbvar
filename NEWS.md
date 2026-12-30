@@ -79,6 +79,8 @@
   computed.
 * Console output restyled with a common layout (header, aligned fields and
   tables, a hint on the next step), using the cli package (new dependency).
+  Tables wider than the console (`getOption("width")`) continue in blocks
+  of columns, as `print()` does for a matrix.
 * `print()` on impulse responses counted the horizons `0, ..., H` as `H`
   instead of `H + 1`; fixed.
 * `sign_restrict(verbose = TRUE)` showed its progress bar also in

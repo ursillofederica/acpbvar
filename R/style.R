@@ -28,6 +28,11 @@ out_next <- function(...) {
     cat(cli::col_grey(paste0("next: ", paste(c(...), collapse = ", "))), "\n", sep = "")
 }
 
+# Plain text wrapped to the output width
+out_text <- function(text) {
+    cat(strwrap(text, width = out_width()), sep = "\n")
+}
+
 # Footnote in grey
 out_note <- function(text) {
     cat(cli::col_grey(strwrap(text, width = out_width())), sep = "\n")
@@ -37,19 +42,51 @@ out_note <- function(text) {
 fmt_fix <- function(x, digits = 3) formatC(x, format = "f", digits = digits)
 fmt_sig <- function(x, digits = 4) format(signif(x, digits), scientific = FALSE, trim = TRUE)
 
+# Split the columns of a table into blocks that fit the output width, as
+# print() does for a wide matrix: widths are the column widths, each column
+# is preceded by two spaces, label_width is the width of the row labels and
+# extra the room kept at the end of the rows (internal)
+col_blocks <- function(widths, label_width, extra = 0L) {
+    avail <- out_width() - label_width - extra
+    blocks <- list(); cur <- integer(0); used <- 0L
+    for (j in seq_along(widths)) {
+        wj <- widths[j] + 2L
+        if (length(cur) > 0L && used + wj > avail) {
+            blocks <- c(blocks, list(cur)); cur <- integer(0); used <- 0L
+        }
+        cur <- c(cur, j); used <- used + wj
+    }
+    c(blocks, list(cur))
+}
+
+# Print a character table: row labels on the left, cells padded by pad(z, width);
+# columns that do not fit the output width continue in further blocks, and the
+# marks (if any) follow each row of the last block (internal)
+out_cells <- function(cells, rn, cn, pad, marks = NULL) {
+    if (is.null(marks)) marks <- rep("", nrow(cells))
+    w  <- pmax(nchar(cn), apply(cells, 2, function(z) max(nchar(z))))
+    lw <- max(nchar(rn), 1L)
+    blocks <- col_blocks(w, lw, extra = if (any(nzchar(marks))) max(nchar(marks)) + 1L else 0L)
+    for (b in seq_along(blocks)) {
+        j <- blocks[[b]]
+        if (b > 1L) cat("\n")
+        cat(sprintf("%-*s", lw, ""), paste0("  ", mapply(pad, cn[j], w[j])), "\n", sep = "")
+        last <- b == length(blocks)
+        for (i in seq_len(nrow(cells)))
+            cat(sprintf("%-*s", lw, rn[i]), paste0("  ", mapply(pad, cells[i, j], w[j])),
+                if (last && nzchar(marks[i])) paste0(" ", marks[i]), "\n", sep = "")
+    }
+}
+
+pad_left  <- function(z, k) paste0(strrep(" ", pmax(k - nchar(z), 0L)), z)
+pad_right <- function(z, k) paste0(z, strrep(" ", pmax(k - nchar(z), 0L)))
+
 # Print a numeric matrix as an aligned table (row names left, numbers right)
-out_table <- function(m, digits = 3, row_label_width = NULL, marks = NULL) {
+out_table <- function(m, digits = 3, marks = NULL) {
     rn <- rownames(m); if (is.null(rn)) rn <- rep("", nrow(m))
     cn <- colnames(m); if (is.null(cn)) cn <- rep("", ncol(m))
     body <- matrix(fmt_fix(m, digits), nrow(m), ncol(m))
-    w <- pmax(nchar(cn), apply(body, 2, function(z) max(nchar(z))))
-    lw <- if (is.null(row_label_width)) max(nchar(rn), 1L) else row_label_width
-    pad_left <- function(z, k) paste0(strrep(" ", pmax(k - nchar(z), 0L)), z)
-    cat(sprintf("%-*s", lw, ""), paste0("  ", mapply(pad_left, cn, w)), "\n", sep = "")
-    if (is.null(marks)) marks <- rep("", nrow(m))
-    for (i in seq_len(nrow(m)))
-        cat(sprintf("%-*s", lw, rn[i]), paste0("  ", mapply(pad_left, body[i, ], w)),
-            if (nzchar(marks[i])) paste0(" ", marks[i]), "\n", sep = "")
+    out_cells(body, rn, cn, pad_left, marks = marks)
 }
 
 # Wording for the optimiser convergence code

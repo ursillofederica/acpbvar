@@ -117,8 +117,8 @@ print.summary.acpbvar_post <- function(x, digits = 3, ...) {
         out_table(m, digits = digits, marks = ifelse(excl, "*", ""))
     }
     if (length(x$coefficients))
-        cat(cli::col_grey(paste0("* the ", lev, " equal-tailed credible interval excludes zero")), "\n", sep = "")
-    cat("\nVariances of the structural errors (posterior)\n")
+        out_note(paste0("* the ", lev, " equal-tailed credible interval excludes zero"))
+    cat("\n"); out_text("Variances of the structural errors (posterior)")
     out_table(x$sigma2, digits = digits)
     invisible(x)
 }
@@ -176,19 +176,13 @@ print.summary.acpbvar_signs <- function(x, digits = 3, ...) {
     }
     q <- x$impact; pr <- dimnames(q)[[1]]
     k <- if (x$n_id > 0) seq_len(x$n_id) else seq_len(dim(q)[3])
-    cat("\nImpact responses: posterior median [", pr[1], ", ", pr[3], "]\n", sep = "")
+    cat("\n"); out_text(paste0("Impact responses: posterior median [", pr[1], ", ", pr[3], "]"))
     cells <- matrix("", dim(q)[2], length(k), dimnames = list(dimnames(q)[[2]], dimnames(q)[[3]][k]))
     for (i in seq_len(dim(q)[2])) for (j in seq_along(k))
         cells[i, j] <- paste0(formatC(q[2, i, k[j]], format = "f", digits = digits, flag = " "), " [",
                               formatC(q[1, i, k[j]], format = "f", digits = digits, flag = " "), ", ",
                               formatC(q[3, i, k[j]], format = "f", digits = digits, flag = " "), "]")
-    w  <- max(nchar(rownames(cells)))
-    cw <- pmax(nchar(colnames(cells)), apply(cells, 2, function(z) max(nchar(z))))
-    pad_right <- function(z, k) paste0(z, strrep(" ", pmax(k - nchar(z), 0L)))
-    cat(sprintf("%-*s", w, ""), paste0("  ", mapply(pad_right, colnames(cells), cw)), "\n", sep = "")
-    for (i in seq_len(nrow(cells)))
-        cat(sprintf("%-*s", w, rownames(cells)[i]),
-            paste0("  ", mapply(pad_right, cells[i, ], cw)), "\n", sep = "")
+    out_cells(cells, rownames(cells), colnames(cells), pad_right)
     if (x$n_id > 0 && x$n_id < dim(q)[3])
         out_note("Only the identified shocks are shown; the remaining columns of the impact matrix are not identified.")
     invisible(x)
