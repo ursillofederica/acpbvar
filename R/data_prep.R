@@ -30,10 +30,10 @@
 #' sim <- simulate_var_example(n_obs = 120, seed = 1)
 #' dat <- build_yX(sim$Y, p = 1L)
 #'
-#' length(dat$y_list)          # one response vector per equation
-#' sapply(dat$X_list, ncol)    # 4, 5, 6: intercept + n*p lags, plus the
-#'                             # contemporaneous variables ordered before
-#'                             # the equation (entered with a minus sign)
+#' dat
+#' summary(dat)                # regressors per equation: 4, 5, 6 (intercept +
+#'                             # n*p lags, plus the contemporaneous variables
+#'                             # ordered before the equation, with a minus sign)
 #' @export
 build_yX <- function(Y, p) {
 
@@ -91,7 +91,8 @@ build_yX <- function(Y, p) {
 #' asymmetric Minnesota prior as scaling factors. Series too short for the
 #' fit (fewer than `ar_lags + 3` observations) get their sample variance.
 #'
-#' @param y_list A list of `n` response vectors, as produced by [build_yX()].
+#' @param y_list The object returned by [build_yX()], or its element `y_list`
+#'   (a list of `n` response vectors), as in version 0.2.0.
 #' @param ar_lags Integer; order of the univariate autoregression. Default `4`.
 #' @param ar.lags Deprecated name of `ar_lags`, kept for code written for
 #'   version 0.2.0; it gives a warning.
@@ -110,15 +111,17 @@ build_yX <- function(Y, p) {
 #' @examples
 #' sim <- simulate_var_example(n_obs = 120, seed = 1)
 #' dat <- build_yX(sim$Y, p = 1L)
-#' s2  <- build_s2(dat$y_list)$s2
+#' s2  <- build_s2(dat)
 #' s2                          # AR(4) residual variances, one per variable;
 #'                             # they scale the Minnesota prior
+#' summary(s2)
 #' @export
 build_s2 <- function(y_list, ar_lags = 4, ar.lags) {
     if (!missing(ar.lags)) {
         warning("Argument `ar.lags` is deprecated; use `ar_lags` instead.", call. = FALSE)
         ar_lags <- ar.lags
     }
+    if (inherits(y_list, "acpbvar_data")) y_list <- y_list$y_list
     if (!is.list(y_list) || length(y_list) < 1 || !all(vapply(y_list, is.numeric, logical(1))))
         stop("`y_list` must be a non-empty list of numeric vectors, as returned by build_yX().", call. = FALSE)
     check_count(ar_lags, "ar_lags", min = 1L)

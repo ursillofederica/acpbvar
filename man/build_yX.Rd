@@ -40,8 +40,8 @@ lower triangular by construction.
 sim <- simulate_var_example(n_obs = 120, seed = 1)
 dat <- build_yX(sim$Y, p = 1L)
 
-length(dat$y_list)          # one response vector per equation
-sapply(dat$X_list, ncol)    # 4, 5, 6: intercept + n*p lags, plus the
-                            # contemporaneous variables ordered before
-                            # the equation (entered with a minus sign)
+dat
+summary(dat)                # regressors per equation: 4, 5, 6 (intercept +
+                            # n*p lags, plus the contemporaneous variables
+                            # ordered before the equation, with a minus sign)
 }

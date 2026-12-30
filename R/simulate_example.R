@@ -13,9 +13,9 @@
 #' influence of the zero initial condition.
 #'
 #' @param n_obs Integer; number of post-burn-in observations to return.
+#'   Default `200`.
 #' @param T Deprecated name of `n_obs`, kept for code written for version
 #'   0.2.0; it gives a warning.
-#'   Default `200`.
 #' @param seed Optional integer seed passed to [set.seed()]. Default `NULL`
 #'   (generator left untouched).
 #'

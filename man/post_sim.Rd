@@ -43,15 +43,17 @@ application. Passed to \code{\link[=build_prior_asym]{build_prior_asym()}} and \
 \code{n}. Default: the column names of \code{Y}, if any. Stored in the returned
 spec and used by all printed output and figures.}
 
-\item{seed}{Optional integer seed passed to \code{\link[=set.seed]{set.seed()}} before drawing.}
-
-\item{verbose}{Logical; show a progress bar while drawing (interactive
-sessions only). Default \code{TRUE}.
+\item{seed}{Optional integer seed passed to \code{\link[=set.seed]{set.seed()}} before drawing.
 Default \code{NULL}: the random number generator is left untouched, so set the
 seed yourself before the call if you need reproducibility.}
+
+\item{verbose}{Logical; show a progress bar while drawing (interactive
+sessions only). Default \code{TRUE}.}
 }
 \value{
-An object of class \code{"acpbvar_post"} (a list with \code{print} method) with \code{samples} (the posterior draws of \code{theta} and
+An object of class \code{"acpbvar_post"} (a list, with \code{print}, \code{summary},
+\code{plot}, \code{coef}, \code{fitted}, \code{residuals}, \code{nobs}, \code{hyper} and
+\code{as.data.frame} methods) with \code{samples} (the posterior draws of \code{theta} and
 \code{sigma2}), \code{spec} (sampler configuration, optimised tightness, log
 marginal likelihood, the \code{convergence} code returned by \code{\link[stats:optim]{stats::optim()}}
 for the hyperparameter search, residual variances, variable names), and \code{dat}
@@ -71,8 +73,7 @@ while drawing; \code{options(acpbvar.progress = FALSE)} turns it off globally.
 sim  <- simulate_var_example(n_obs = 120, seed = 1)
 post <- post_sim(sim$Y, p = 1L, R = 200L)
 
-post$spec$kappa             # tightness chosen by Empirical Bayes
-post$spec$convergence       # 0 = optimiser converged
-dim(post$samples$sigma2)    # R draws x n equations
-length(post$samples$theta)  # R draws, each a list of n coefficient vectors
+post                        # specification and Empirical Bayes hyperparameters
+summary(post)               # coefficients equation by equation
+hyper(post)                 # kappa1, kappa2 and the optimiser's status
 }

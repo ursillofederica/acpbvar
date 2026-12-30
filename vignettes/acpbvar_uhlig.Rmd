@@ -64,8 +64,7 @@ p <- 12L
 t_post <- system.time(
     post <- post_sim(Y, p = p, R = 1000L, var_names = var_names, seed = 1)
 )
-round(post$spec$kappa, 4)
-post$spec$convergence
+hyper(post)
 t_post[["elapsed"]]
 ```
 
@@ -79,9 +78,9 @@ is zero, i.e. unrestricted: the effect on output is the question of the
 exercise and is not imposed. Total reserves are also left unrestricted,
 since their sign is not determined a priori. The horizon is set to 5, as
 Uhlig imposes the sign restrictions on impact and for the following five
-months; thus h ranges from 0 to 5. The chunk returns the row vector `S`,
-the indices of the discarded draws (none here) and the summary of the
-number of rotations tried per draw.
+months; thus h ranges from 0 to 5. The chunk returns the row vector `S`
+and the summary of the accepted draws: discarded draws (none here),
+rotations tried per draw, and the identified impact response.
 
 ```{r}
 S <- matrix(c(0, -1, -1, 0, -1, 1), nrow = 1,
@@ -90,9 +89,7 @@ S
 t_sign <- system.time(
     accepted <- sign_restrict(post, S, horizons = 5L, max_tries = 20000L, verbose = FALSE)
 )
-length(accepted)
-attr(accepted, "failed_draws")
-summary(attr(accepted, "n_tries"))
+summary(accepted)
 t_sign[["elapsed"]]
 ```
 

@@ -94,6 +94,16 @@ log_mlik_asym <- function(y_list, X_list, p, s2, kappa1, kappa2,
 #' tightness is optimised for the prior actually used in estimation.
 #'
 #' @inheritParams log_mlik_asym
+#' @param y_list The object returned by [build_yX()], or its element
+#'   `y_list` (the per-equation response vectors), as in version 0.2.0.
+#' @param X_list The per-equation regressor matrices, `build_yX()$X_list`;
+#'   leave it out when `y_list` is the object returned by [build_yX()]. In
+#'   that case the second argument, if unnamed, is taken as `s2`, so that
+#'   `optim_hyper(dat, s2)` works.
+#' @param p VAR lag order; read from the object returned by [build_yX()]
+#'   when that is given (if `p` is also given, it must match).
+#' @param s2 The object returned by [build_s2()], or its element `s2` (the
+#'   vector of residual variances).
 #' @param init Numeric vector of length 2; starting values for
 #'   `(kappa1, kappa2)`. Default `c(0.04, 0.004)`.
 #'
@@ -105,12 +115,12 @@ log_mlik_asym <- function(y_list, X_list, p, s2, kappa1, kappa2,
 #' @examples
 #' sim <- simulate_var_example(n_obs = 120, seed = 1)
 #' dat <- build_yX(sim$Y, p = 1L)
-#' s2  <- build_s2(dat$y_list)$s2
+#' s2  <- build_s2(dat)
 #'
-#' opt <- optim_hyper(dat$y_list, dat$X_list, p = 1L, s2 = s2)
-#' opt$kappa1                  # own-lag tightness (larger = looser)
-#' opt$kappa2                  # cross-lag tightness, usually much smaller
-#' opt$convergence             # 0 means the optimiser converged
+#' opt <- optim_hyper(dat, s2)
+#' opt                         # kappa1: own-lag tightness (larger = looser);
+#'                             # kappa2: cross-lag tightness, usually much smaller
+#' summary(opt)
 #' @export
 optim_hyper <- function(y_list, X_list, p, s2,
                         kappa3 = 100, unit_root_mean = FALSE,
@@ -118,6 +128,22 @@ optim_hyper <- function(y_list, X_list, p, s2,
                         init = c(0.04, 0.004)) {
 
     elicit <- match.arg(elicit)
+    # the objects of build_yX() and build_s2() can be passed whole: optim_hyper(dat, s2)
+    if (inherits(y_list, "acpbvar_data")) {
+        dat <- y_list
+        if (!missing(X_list)) {
+            if (!missing(s2))
+                stop("With the object returned by build_yX(), give `s2` only: `X_list` and `p` ",
+                     "are taken from it.", call. = FALSE)
+            s2 <- X_list
+        }
+        if (!missing(p) && !identical(as.integer(p), as.integer(dat$p)))
+            stop("`p` = ", p, " does not match the lag order of the data (", dat$p, ").", call. = FALSE)
+        y_list <- dat$y_list; X_list <- dat$X_list; p <- dat$p
+    }
+    if (missing(s2))
+        stop("`s2` is missing: pass the object returned by build_s2().", call. = FALSE)
+    if (inherits(s2, "acpbvar_s2")) s2 <- s2$s2
     check_lists(y_list, X_list, p)
     if (length(s2) != length(y_list) || !is.numeric(s2) || any(!is.finite(s2)) || any(s2 <= 0))
         stop("`s2` must be a vector of positive residual variances, one per equation ",

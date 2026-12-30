@@ -7,7 +7,8 @@
 build_s2(y_list, ar_lags = 4, ar.lags)
 }
 \arguments{
-\item{y_list}{A list of \code{n} response vectors, as produced by \code{\link[=build_yX]{build_yX()}}.}
+\item{y_list}{The object returned by \code{\link[=build_yX]{build_yX()}}, or its element \code{y_list}
+(a list of \code{n} response vectors), as in version 0.2.0.}
 
 \item{ar_lags}{Integer; order of the univariate autoregression. Default \code{4}.}
 
@@ -36,7 +37,8 @@ fit (fewer than \code{ar_lags + 3} observations) get their sample variance.
 \examples{
 sim <- simulate_var_example(n_obs = 120, seed = 1)
 dat <- build_yX(sim$Y, p = 1L)
-s2  <- build_s2(dat$y_list)$s2
+s2  <- build_s2(dat)
 s2                          # AR(4) residual variances, one per variable;
                             # they scale the Minnesota prior
+summary(s2)
 }

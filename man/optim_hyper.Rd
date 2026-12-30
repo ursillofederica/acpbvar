@@ -16,9 +16,19 @@ optim_hyper(
 )
 }
 \arguments{
-\item{y_list, p, s2}{As produced by \code{\link[=build_yX]{build_yX()}} and \code{\link[=build_s2]{build_s2()}}.}
+\item{y_list}{The object returned by \code{\link[=build_yX]{build_yX()}}, or its element
+\code{y_list} (the per-equation response vectors), as in version 0.2.0.}
 
-\item{X_list}{Per-equation regressor matrices as produced by \code{\link[=build_yX]{build_yX()}}.}
+\item{X_list}{The per-equation regressor matrices, \code{build_yX()$X_list};
+leave it out when \code{y_list} is the object returned by \code{\link[=build_yX]{build_yX()}}. In
+that case the second argument, if unnamed, is taken as \code{s2}, so that
+\code{optim_hyper(dat, s2)} works.}
+
+\item{p}{VAR lag order; read from the object returned by \code{\link[=build_yX]{build_yX()}}
+when that is given (if \code{p} is also given, it must match).}
+
+\item{s2}{The object returned by \code{\link[=build_s2]{build_s2()}}, or its element \code{s2} (the
+vector of residual variances).}
 
 \item{kappa3}{Intercept variance (positive scalar). Default \code{100} is the
 diffuse choice.}
@@ -56,10 +66,10 @@ tightness is optimised for the prior actually used in estimation.
 \examples{
 sim <- simulate_var_example(n_obs = 120, seed = 1)
 dat <- build_yX(sim$Y, p = 1L)
-s2  <- build_s2(dat$y_list)$s2
+s2  <- build_s2(dat)
 
-opt <- optim_hyper(dat$y_list, dat$X_list, p = 1L, s2 = s2)
-opt$kappa1                  # own-lag tightness (larger = looser)
-opt$kappa2                  # cross-lag tightness, usually much smaller
-opt$convergence             # 0 means the optimiser converged
+opt <- optim_hyper(dat, s2)
+opt                         # kappa1: own-lag tightness (larger = looser);
+                            # kappa2: cross-lag tightness, usually much smaller
+summary(opt)
 }

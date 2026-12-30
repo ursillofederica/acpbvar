@@ -25,14 +25,16 @@
 #'   `n`. Default: the column names of `Y`, if any. Stored in the returned
 #'   spec and used by all printed output and figures.
 #' @param seed Optional integer seed passed to [set.seed()] before drawing.
-#' @param verbose Logical; show a progress bar while drawing (interactive
-#'   sessions only). Default `TRUE`.
 #'   Default `NULL`: the random number generator is left untouched, so set the
 #'   seed yourself before the call if you need reproducibility.
+#' @param verbose Logical; show a progress bar while drawing (interactive
+#'   sessions only). Default `TRUE`.
 #'
 #' @details With `verbose = TRUE`, interactive sessions show a progress bar
 #'   while drawing; `options(acpbvar.progress = FALSE)` turns it off globally.
-#' @return An object of class `"acpbvar_post"` (a list with `print` method) with `samples` (the posterior draws of `theta` and
+#' @return An object of class `"acpbvar_post"` (a list, with `print`, `summary`,
+#'   `plot`, `coef`, `fitted`, `residuals`, `nobs`, `hyper` and
+#'   `as.data.frame` methods) with `samples` (the posterior draws of `theta` and
 #'   `sigma2`), `spec` (sampler configuration, optimised tightness, log
 #'   marginal likelihood, the `convergence` code returned by [stats::optim()]
 #'   for the hyperparameter search, residual variances, variable names), and `dat`
@@ -42,10 +44,9 @@
 #' sim  <- simulate_var_example(n_obs = 120, seed = 1)
 #' post <- post_sim(sim$Y, p = 1L, R = 200L)
 #'
-#' post$spec$kappa             # tightness chosen by Empirical Bayes
-#' post$spec$convergence       # 0 = optimiser converged
-#' dim(post$samples$sigma2)    # R draws x n equations
-#' length(post$samples$theta)  # R draws, each a list of n coefficient vectors
+#' post                        # specification and Empirical Bayes hyperparameters
+#' summary(post)               # coefficients equation by equation
+#' hyper(post)                 # kappa1, kappa2 and the optimiser's status
 #' @export
 post_sim <- function(Y, p, R,
                      kappa3 = 100, unit_root_mean = FALSE,

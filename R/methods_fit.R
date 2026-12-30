@@ -87,6 +87,108 @@ coef.acpbvar_post <- function(object, stat = c("mean", "median"),
     list(A = A, B = B)
 }
 
+#' Posterior of the VAR coefficients as a data frame
+#'
+#' Returns the posterior of the VAR coefficients in long format, one row per
+#' equation and regressor, with the posterior mean and the requested
+#' quantiles; with `draws = TRUE`, one row per draw, so that any function of
+#' the coefficients (a covariance, a sum of lag coefficients, a persistence
+#' measure) can be computed from the draws.
+#'
+#' With `form = "reduced"` the coefficients are those of `B_rf`, as in
+#' [coef()]. With `form = "structural"` they are those of the recursive
+#' A-form, `A y_t = B x_t + e_t`, on which the prior is defined: the rows of
+#' `A` give the contemporaneous coefficients (only the free elements, below
+#' the diagonal; the diagonal is fixed at one and the upper triangle at
+#' zero), the rows of `B` the intercepts and lag coefficients. As for
+#' [coef()], the A-form does not deliver the shocks identified by
+#' [sign_restrict()].
+#'
+#' @param x An object returned by [post_sim()].
+#' @param row.names,optional Not used; present for consistency with the
+#'   generic.
+#' @param form `"reduced"` (default) or `"structural"`.
+#' @param probs Quantile levels, in increasing order. Default
+#'   `c(0.05, 0.16, 0.5, 0.84, 0.95)`.
+#' @param draws Logical; if `TRUE`, return every draw (columns `draw` and
+#'   `value`) instead of the posterior summaries. Default `FALSE`.
+#' @param ... Not used.
+#'
+#' @return A data frame with columns `equation` (factor, levels in the order
+#'   of the variables), `regressor` (factor, levels `const`, `<var>.l1`, ...
+#'   as in [coef()]; with `form = "structural"`, preceded by the variable
+#'   names for the contemporaneous coefficients), for `form = "structural"`
+#'   also `matrix` (`"A"` or `"B"`), and either `mean` and one column per
+#'   quantile, named `q5`, `q16`, `q50`, ... (the level in percent), or, with
+#'   `draws = TRUE`, `draw` and `value`.
+#'
+#' @examples
+#' sim  <- simulate_var_example(n_obs = 150, seed = 1)
+#' post <- post_sim(sim$Y, p = 1L, R = 200L, var_names = sim$var_names, verbose = FALSE)
+#' head(as.data.frame(post))
+#' st <- as.data.frame(post, form = "structural", probs = c(0.05, 0.95))
+#' subset(st, matrix == "A")
+#'
+#' # posterior covariance of the coefficients of the first equation
+#' d  <- as.data.frame(post, draws = TRUE)
+#' d1 <- subset(d, equation == "output")
+#' W  <- matrix(d1$value, ncol = nlevels(d1$regressor), byrow = TRUE,
+#'              dimnames = list(NULL, levels(d1$regressor)))
+#' round(cov(W), 4)
+#' @export
+as.data.frame.acpbvar_post <- function(x, row.names = NULL, optional = FALSE,
+                                       form = c("reduced", "structural"),
+                                       probs = c(0.05, 0.16, 0.5, 0.84, 0.95),
+                                       draws = FALSE, ...) {
+    check_post(x)
+    form <- match.arg(form)
+    if (!is.numeric(probs) || length(probs) < 1 || any(probs < 0 | probs > 1) ||
+        is.unsorted(probs, strictly = TRUE))
+        stop("`probs` must be increasing quantile levels in [0, 1].", call. = FALSE)
+    if (!is.logical(draws) || length(draws) != 1 || is.na(draws))
+        stop("`draws` must be TRUE or FALSE.", call. = FALSE)
+
+    d  <- rf_draws(x)
+    n  <- x$spec$n; R <- x$spec$R
+    vn <- var_labels(x$spec$var_names, n)
+    cn <- coef_colnames(vn, x$spec$p)
+    k  <- length(cn)
+
+    # flat: one row per coefficient, one column per draw; key: what each row is
+    if (form == "reduced") {
+        flat <- matrix(d$B_rf, ncol = R)                  # equation fastest, then regressor
+        key  <- data.frame(
+            equation  = factor(rep(vn, times = k), levels = vn),
+            regressor = factor(rep(cn, each = n), levels = cn)
+        )
+    } else {
+        free <- which(lower.tri(diag(n)))                 # free elements of A, column-major
+        flat <- rbind(matrix(d$A, ncol = R)[free, , drop = FALSE],
+                      matrix(d$B_struct, ncol = R))
+        lev  <- c(vn, cn)
+        key  <- data.frame(
+            equation  = factor(c(vn[row(diag(n))[free]], rep(vn, times = k)), levels = vn),
+            regressor = factor(c(vn[col(diag(n))[free]], rep(cn, each = n)), levels = lev),
+            matrix    = c(rep("A", length(free)), rep("B", n * k))
+        )
+    }
+
+    if (draws) {
+        out <- key[rep(seq_len(nrow(key)), times = R), , drop = FALSE]
+        out$draw  <- rep(seq_len(R), each = nrow(key))
+        out$value <- as.vector(flat)
+        out <- out[order(out$draw, out$equation, out$regressor), , drop = FALSE]
+    } else {
+        q <- t(apply(flat, 1, stats::quantile, probs = probs, names = FALSE))
+        if (length(probs) == 1) q <- t(q)
+        colnames(q) <- sprintf("q%g", 100 * probs)
+        out <- cbind(key, mean = rowMeans(flat), q)
+        out <- out[order(out$equation, out$regressor), , drop = FALSE]
+    }
+    rownames(out) <- NULL
+    out
+}
+
 #' Fitted values and residuals of the VAR
 #'
 #' `fitted()` returns the fitted values of the reduced-form VAR,
@@ -220,9 +322,9 @@ nobs.acpbvar_post <- function(object, ...) {
 #'
 #' @param x An object returned by [post_sim()].
 #' @param y Not used.
-#' @param n Number of grid points per hyperparameter, an odd integer of at
+#' @param n_grid Number of grid points per hyperparameter, an odd integer of at
 #'   least 3, so that the optimum is the centre of the grid. Default `51`
-#'   (`n^2` evaluations of the marginal likelihood).
+#'   (`n_grid^2` evaluations of the marginal likelihood).
 #' @param span Half-width of the grid on the log scale: the grid runs from
 #'   `log(kappa) - span` to `log(kappa) + span`. Default `2`.
 #' @param nlevels Number of contour levels. Default `12`.
@@ -232,18 +334,23 @@ nobs.acpbvar_post <- function(object, ...) {
 #'
 #' @return Called for its side effect (three panels: contour plot, profile
 #'   of `kappa1`, profile of `kappa2`). Invisibly, a list with `grid` (the
-#'   values of `kappa1` and `kappa2`), `log_ml` (the `n x n` matrix of log
+#'   values of `kappa1` and `kappa2`), `log_ml` (the `n_grid x n_grid` matrix of log
 #'   marginal likelihoods, rows indexing `kappa1`), `relative` (the same
 #'   minus the value at the optimum) and `profile` (the two relative
-#'   profiles). A warning is issued if a grid point exceeds the optimum found
-#'   by the optimiser, or if a profile reaches the edge of the grid.
+#'   profiles) and `at_edge` (for each hyperparameter, the grid points at
+#'   which the maximum over the other hyperparameter lies on the edge of the
+#'   grid, so that the profile there is only a lower bound; these stretches
+#'   are drawn dashed, and widening `span` makes them exact). A warning is
+#'   issued if a grid point exceeds the optimum found by the optimiser: since
+#'   the grid is centred on the optimum, this also covers a profile whose
+#'   maximum falls on the edge of the grid.
 #'
 #' @examples
 #' sim  <- simulate_var_example(n_obs = 150, seed = 1)
 #' post <- post_sim(sim$Y, p = 1L, R = 50L, verbose = FALSE)
-#' plot(post, n = 21)
+#' plot(post, n_grid = 21)
 #' @export
-plot.acpbvar_post <- function(x, y, n = 51, span = 2, nlevels = 12,
+plot.acpbvar_post <- function(x, y, n_grid = 51, span = 2, nlevels = 12,
                               col = "#1F3A5F", col_opt = "#B23A48", ...) {
     check_post(x)
     h  <- hyper(x)
@@ -255,14 +362,14 @@ plot.acpbvar_post <- function(x, y, n = 51, span = 2, nlevels = 12,
                 "): the plot shows where the optimiser stopped.", call. = FALSE)
 
     # dimension checks
-    if (length(n) != 1L || !is.numeric(n) || !is.finite(n) || n < 3 || n %% 2 != 1)
-        stop("`n` must be an odd integer greater than or equal to 3.", call. = FALSE)
+    if (length(n_grid) != 1L || !is.numeric(n_grid) || !is.finite(n_grid) || n_grid < 3 || n_grid %% 2 != 1)
+        stop("`n_grid` must be an odd integer greater than or equal to 3.", call. = FALSE)
     if (length(span) != 1L || !is.numeric(span) || !is.finite(span) || span <= 0)
         stop("`span` must be a positive number.", call. = FALSE)
 
     # parameter grids
-    k1 <- exp(seq(log(h$kappa1) - span, log(h$kappa1) + span, length.out = n))
-    k2 <- exp(seq(log(h$kappa2) - span, log(h$kappa2) + span, length.out = n))
+    k1 <- exp(seq(log(h$kappa1) - span, log(h$kappa1) + span, length.out = n_grid))
+    k2 <- exp(seq(log(h$kappa2) - span, log(h$kappa2) + span, length.out = n_grid))
 
     # Z[i, j] = log p(Y | kappa1_i, kappa2_j, kappa3)
     suff <- suff_stats(x$dat$y_list, x$dat$X_list)
@@ -285,10 +392,10 @@ plot.acpbvar_post <- function(x, y, n = 51, span = 2, nlevels = 12,
     # profile log marginal likelihoods (maximum over the grid of the other hyperparameter)
     prof_k1 <- apply(Z_rel, 1, max)
     prof_k2 <- apply(Z_rel, 2, max)
-    at_edge <- c(apply(Z_rel, 1, which.max), apply(Z_rel, 2, which.max)) %in% c(1L, n)
-    if (any(at_edge))
-        warning("The profile reaches the edge of the grid: increase `span` to see the maximum.",
-                call. = FALSE)
+    # points where the maximum over the other hyperparameter lies on the edge of
+    # the grid: there the profile is only a lower bound (drawn dashed)
+    edge1 <- apply(Z_rel, 1, which.max) %in% c(1L, n_grid)
+    edge2 <- apply(Z_rel, 2, which.max) %in% c(1L, n_grid)
 
     # graphical parameters
     op <- graphics::par(no.readonly = TRUE)
@@ -301,6 +408,15 @@ plot.acpbvar_post <- function(x, y, n = 51, span = 2, nlevels = 12,
         graphics::abline(v = pretty(xv), h = pretty(yv), col = col_grid)
         graphics::axis(1, col = NA, col.ticks = "grey60", cex.axis = 0.85, tcl = -0.25)
         graphics::axis(2, las = 1, col = NA, col.ticks = "grey60", cex.axis = 0.85, tcl = -0.25)
+    }
+    profile_line <- function(xv, yv, edge) {
+        # solid where the profile is exact, dashed on segments touching a lower bound
+        m <- length(xv)
+        graphics::segments(xv[-m], yv[-m], xv[-1], yv[-1], lwd = 2.5, col = col,
+                           lty = ifelse(edge[-m] | edge[-1], 2, 1), lend = 1)
+        if (any(edge))
+            graphics::mtext("dashed: lower bound", side = 3, line = 0.1, adj = 1,
+                            cex = 0.65, col = "grey35")
     }
 
     # contour plot
@@ -319,7 +435,7 @@ plot.acpbvar_post <- function(x, y, n = 51, span = 2, nlevels = 12,
     frame(lk1, prof_k1)
     graphics::abline(v = l1, col = col_opt, lty = 2)
     graphics::abline(h = 0, col = "grey40", lty = 3)
-    graphics::lines(lk1, prof_k1, lwd = 2.5, col = col)
+    profile_line(lk1, prof_k1, edge1)
     graphics::points(l1, 0, pch = 19, col = col_opt)
     graphics::title(expression("Profile of " * kappa[1]), adj = 0, font.main = 1, cex.main = 1)
 
@@ -329,7 +445,7 @@ plot.acpbvar_post <- function(x, y, n = 51, span = 2, nlevels = 12,
     frame(lk2, prof_k2)
     graphics::abline(v = l2, col = col_opt, lty = 2)
     graphics::abline(h = 0, col = "grey40", lty = 3)
-    graphics::lines(lk2, prof_k2, lwd = 2.5, col = col)
+    profile_line(lk2, prof_k2, edge2)
     graphics::points(l2, 0, pch = 19, col = col_opt)
     graphics::title(expression("Profile of " * kappa[2]), adj = 0, font.main = 1, cex.main = 1)
 
@@ -338,6 +454,7 @@ plot.acpbvar_post <- function(x, y, n = 51, span = 2, nlevels = 12,
         grid     = list(kappa1 = k1, kappa2 = k2),
         log_ml   = Z,
         relative = Z_rel,
-        profile  = list(kappa1 = prof_k1, kappa2 = prof_k2)
+        profile  = list(kappa1 = prof_k1, kappa2 = prof_k2),
+        at_edge  = list(kappa1 = edge1, kappa2 = edge2)
     ))
 }

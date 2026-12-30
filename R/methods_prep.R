@@ -18,9 +18,9 @@
 #' dat <- build_yX(sim$Y, p = 2L)
 #' dat
 #' summary(dat)
-#' s2  <- build_s2(dat$y_list)
+#' s2  <- build_s2(dat)
 #' s2
-#' opt <- optim_hyper(dat$y_list, dat$X_list, p = 2L, s2 = s2$s2)
+#' opt <- optim_hyper(dat, s2)
 #' opt
 #' @name acpbvar-prep-methods
 NULL

@@ -66,17 +66,16 @@ sign so that the impact matrix is lower triangular by construction.
 ```{r}
 p   <- 1L
 dat <- build_yX(Y, p = p)
-
-length(dat$y_list)
-sapply(dat$X_list, dim)
+dat
+summary(dat)
 ```
 
 Univariate AR fits supply the residual variances that enter the
 asymmetric Minnesota prior as scaling factors.
 
 ```{r}
-s2out <- build_s2(dat$y_list)
-round(s2out$s2, 3)
+s2 <- build_s2(dat)
+s2
 ```
 
 ## 3. Empirical Bayes hyperparameter selection
@@ -87,17 +86,8 @@ likelihood under the asymmetric Minnesota prior. Nelder-Mead optimisation
 runs in log-space to guarantee positivity.
 
 ```{r}
-opt <- optim_hyper(
-    y_list  = dat$y_list,
-    X_list  = dat$X_list,
-    p       = p,
-    s2      = s2out$s2
-)
-
-opt$kappa1
-opt$kappa2
-opt$log_ml
-opt$convergence
+opt <- optim_hyper(dat, s2)
+opt
 ```
 
 ## 4. Posterior simulation
@@ -109,7 +99,6 @@ coefficients and variances, equation by equation (exact Normal-Inverse-Gamma
 draws, no Markov chain).
 
 ```{r}
-set.seed(20260514)
 post <- post_sim(
     Y         = Y,
     p         = p,
@@ -118,9 +107,8 @@ post <- post_sim(
     seed      = 20260514
 )
 
-names(post)
-post$spec$kappa
-post$spec$log_ml
+post
+summary(post, equations = "interest_rate")
 ```
 
 ## 5. Structural identification through sign restrictions
@@ -148,15 +136,7 @@ against all `2^n_id` sign flips; the first accepted rotation is stored.
 
 ```{r}
 accepted <- sign_restrict(post, S, n_id = 3L, max_tries = 1000L, verbose = FALSE)
-length(accepted)
-```
-
-The diagnostic vector attached to the result records, for each accepted
-draw, how many `Q` candidates were screened before acceptance.
-
-```{r}
-n_tries <- attr(accepted, "n_tries")
-summary(n_tries)
+accepted
 ```
 
 ### Partial identification
@@ -171,7 +151,7 @@ S_partial <- S[c("supply", "demand"), ]
 S_partial
 
 accepted_partial <- sign_restrict(post, S_partial, max_tries = 1000L, verbose = FALSE)
-length(accepted_partial)
+accepted_partial
 ```
 
 If a row of zeros is passed, it is rejected: it would declare an identified
@@ -189,8 +169,7 @@ candidate rotation, so more rotations are screened per draw.
 
 ```{r}
 accepted_h3 <- sign_restrict(post, S, horizons = 3L, max_tries = 5000L, verbose = FALSE)
-length(accepted_h3)
-summary(attr(accepted_h3, "n_tries"))
+summary(accepted_h3)
 ```
 
 The second is different signs at different horizons: `S` is an array of
@@ -209,7 +188,7 @@ S_array["supply", "output", "h2"] <- 1
 S_array
 
 accepted_arr <- sign_restrict(post, S_array, horizons = 2L, max_tries = 5000L, verbose = FALSE)
-length(accepted_arr)
+accepted_arr
 ```
 
 Partial identification works the same way: the matrix or array `S` has
@@ -230,45 +209,41 @@ both implementations.
 
 ```{r}
 accepted_joint <- sign_restrict(post, S, method = "joint", verbose = FALSE)
-length(accepted_joint)
-attr(accepted_joint, "method")
+accepted_joint
 ```
 
 ### Reading the diagnostics
 
 After a run, three numbers are worth checking before looking at any impulse
 response: the convergence code of the hyperparameter search, the draws that
-found no valid rotation, and how close the search came to its limit. They are
-printed in this order below.
+found no valid rotation, and how close the search came to its limit. The first
+is printed by `hyper()`, the other two by `summary()` on the accepted draws.
 
 ```{r}
-post$spec$convergence
+hyper(post)
 ```
 
 `convergence` is the code returned by `optim()` in the search for the
 hyperparameters $\kappa_1$ and $\kappa_2$. If `convergence` is 0, convergence
-has been reached; otherwise the $\kappa$ values stored in `spec` are the point
+has been reached; otherwise the $\kappa$ values returned by `hyper()` are the point
 at which the optimiser stopped, and `post_sim()` has already issued a
 warning.
 
 ```{r}
-attr(accepted, "failed_draws")
+summary(accepted)
 ```
 
-`failed_draws` contains the indices of the draws for which no rotation
-satisfied the sign constraints within `max_tries`. If the identified set of
+The line *Dropped* counts the draws for which no rotation
+satisfied the sign constraints within `max_tries` (their indices are in
+`attr(accepted, "failed_draws")`). If the identified set of
 those draws is empty, it makes sense to discard them. The problem arises only
 when the limit bites before a valid rotation is found, which the next number
 tells.
 
-```{r}
-max(attr(accepted, "n_tries"))
-```
-
-`n_tries` records, for each accepted draw, the attempt at which the rotation
+The line *Rotations* reports, over the accepted draws, the attempt at which the rotation
 satisfying the signs was found; `max_tries` is 10000 by default. Comparing
-`max(n_tries)` with `max_tries` allows you to determine whether the rejected
-draws were rejected by the model or by the limit. If `max(n_tries)` is close
+the maximum with `max_tries` allows you to determine whether the rejected
+draws were rejected by the model or by the limit. If it is close
 to `max_tries`, it is advisable to raise the limit and run again.
 
 ## 6. Impulse responses
@@ -297,43 +272,25 @@ negative on output and inflation, positive on the interest rate.
 
 `irfs` is a 4-dimensional array: variable × horizon × shock × draw. The
 h-th horizon is located at position h + 1 because the first element
-represents the impact at h = 0. A summary at a fixed horizon is obtained by
-slicing the second index and taking quantiles over the last one, the draws:
-below, the posterior median and the 16-84 band at h = 4.
+represents the impact at h = 0. `as.data.frame()` returns the posterior
+median and quantiles in a long table, ready for tables or other graphics
+packages; below, the 16-84 band at h = 4.
 
 ```{r}
-h <- 4L
-resp <- irfs[, h + 1, , ]                  # variable x shock x draw
-med  <- apply(resp, c(1, 2), stats::median)
-lo   <- apply(resp, c(1, 2), stats::quantile, probs = 0.16)
-hi   <- apply(resp, c(1, 2), stats::quantile, probs = 0.84)
-dimnames(med) <- dimnames(lo) <- dimnames(hi) <- list(sim$var_names, sim$shock_names)
-
-round(med, 3)                               # posterior median at horizon 4
-round(lo, 3)                                # 16th percentile
-round(hi, 3)                                # 84th percentile
+subset(as.data.frame(irfs, probs = c(0.16, 0.5, 0.84)), horizon == 4)
 ```
 
 By fixing the variable and the shock instead of the horizon, we obtain the
 entire trajectory of a response.
 
 ```{r}
-path <- apply(irfs[1, , 3, ], 1, stats::quantile, probs = c(0.16, 0.5, 0.84))
-colnames(path) <- paste0("h", 0:H)
-round(path, 3)                              # output after a monetary shock
+summary(irfs, vars = "output", shocks = "monetary")
 ```
 
 ## 7. Recovery of the true impact
 
-Averaging the impact column across accepted draws gives a posterior
-estimate of the structural impact matrix, which can be compared against
-the true matrix used in the simulation.
-
-```{r}
-impact_post <- Reduce("+", lapply(accepted, `[[`, "impact")) / length(accepted)
-dimnames(impact_post) <- list(sim$var_names, sim$shock_names)
-round(impact_post, 3)
-```
+The impact responses reported by `summary()` above (posterior median and
+90% band) can be compared against the true matrix used in the simulation.
 
 ```{r}
 round(impact_true, 3)

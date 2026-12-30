@@ -7,7 +7,7 @@
 \method{plot}{acpbvar_post}(
   x,
   y,
-  n = 51,
+  n_grid = 51,
   span = 2,
   nlevels = 12,
   col = "#1F3A5F",
@@ -20,9 +20,9 @@
 
 \item{y}{Not used.}
 
-\item{n}{Number of grid points per hyperparameter, an odd integer of at
+\item{n_grid}{Number of grid points per hyperparameter, an odd integer of at
 least 3, so that the optimum is the centre of the grid. Default \code{51}
-(\code{n^2} evaluations of the marginal likelihood).}
+(\code{n_grid^2} evaluations of the marginal likelihood).}
 
 \item{span}{Half-width of the grid on the log scale: the grid runs from
 \code{log(kappa) - span} to \code{log(kappa) + span}. Default \code{2}.}
@@ -38,11 +38,16 @@ least 3, so that the optimum is the centre of the grid. Default \code{51}
 \value{
 Called for its side effect (three panels: contour plot, profile
 of \code{kappa1}, profile of \code{kappa2}). Invisibly, a list with \code{grid} (the
-values of \code{kappa1} and \code{kappa2}), \code{log_ml} (the \verb{n x n} matrix of log
+values of \code{kappa1} and \code{kappa2}), \code{log_ml} (the \verb{n_grid x n_grid} matrix of log
 marginal likelihoods, rows indexing \code{kappa1}), \code{relative} (the same
 minus the value at the optimum) and \code{profile} (the two relative
-profiles). A warning is issued if a grid point exceeds the optimum found
-by the optimiser, or if a profile reaches the edge of the grid.
+profiles) and \code{at_edge} (for each hyperparameter, the grid points at
+which the maximum over the other hyperparameter lies on the edge of the
+grid, so that the profile there is only a lower bound; these stretches
+are drawn dashed, and widening \code{span} makes them exact). A warning is
+issued if a grid point exceeds the optimum found by the optimiser: since
+the grid is centred on the optimum, this also covers a profile whose
+maximum falls on the edge of the grid.
 }
 \description{
 Evaluates the log marginal likelihood of the model on a grid of
@@ -56,5 +61,5 @@ tilted contours indicate that the two hyperparameters interact.
 \examples{
 sim  <- simulate_var_example(n_obs = 150, seed = 1)
 post <- post_sim(sim$Y, p = 1L, R = 50L, verbose = FALSE)
-plot(post, n = 21)
+plot(post, n_grid = 21)
 }

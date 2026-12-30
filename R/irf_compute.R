@@ -87,10 +87,10 @@ compute_irf <- function(impact, B_rf, n = NULL, p = NULL, H) {
 #' acc  <- sign_restrict(post, S, max_tries = 500L, verbose = FALSE)
 #'
 #' irfs <- collect_irfs(acc, H = 8L)
-#' dim(irfs)                   # variable x horizon x shock x accepted draw
+#' irfs                        # variable x horizon x shock x accepted draw
 #'
 #' # Posterior median and 68% band of variable 1 to shock 3, horizons 0..8
-#' apply(irfs[1, , 3, ], 1, quantile, probs = c(0.16, 0.5, 0.84))
+#' summary(irfs, vars = 1, shocks = 3)
 #'
 #' # if output and inflation were in differences: responses of their levels
 #' irfs_c <- collect_irfs(acc, H = 8L, cumulative = c(1, 2))

@@ -102,11 +102,11 @@ check_sign <- function(impact, S, n_id, tol = 1e-12) {
 #'            monetary = c(-1, -1,  1))
 #'
 #' acc <- sign_restrict(post, S, max_tries = 500L, verbose = FALSE)
-#' length(acc)                           # accepted draws (one rotation each)
-#' acc[[1]]$impact                       # impact matrix of the first draw
-#' summary(attr(acc, "n_tries"))         # rotations screened per acceptance;
-#'                                       # compare the max with max_tries
-#' attr(acc, "failed_draws")             # draws dropped after max_tries
+#' acc                                   # accepted draws, dropped draws
+#' summary(acc)                          # rotations per accepted draw (compare
+#'                                       # the max with max_tries) and the
+#'                                       # identified impact responses
+#' plot(acc)
 #'
 #' # Partial identification: two shocks, the third column is left free
 #' S2  <- S[1:2, ]
@@ -115,7 +115,7 @@ check_sign <- function(impact, S, n_id, tol = 1e-12) {
 #' # Same signs imposed on impact and on the next horizon (Uhlig 2005 uses
 #' # several): more demanding, so more rotations are screened per draw
 #' acc3 <- sign_restrict(post, S, horizons = 1L, max_tries = 1000L, verbose = FALSE)
-#' summary(attr(acc3, "n_tries"))
+#' summary(acc3)
 #'
 #' # Different signs at different horizons: one matrix per horizon
 #' A <- array(0, c(3, 3, 3))

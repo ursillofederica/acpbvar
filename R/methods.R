@@ -143,8 +143,10 @@ print.acpbvar_signs <- function(x, ...) {
 #' @rdname acpbvar-methods
 #' @export
 summary.acpbvar_signs <- function(object, probs = c(0.05, 0.5, 0.95), ...) {
-    if (!is.numeric(probs) || length(probs) != 3 || any(probs < 0 | probs > 1) || is.unsorted(probs))
-        stop("`probs` must be three increasing quantile levels (lower, centre, upper).", call. = FALSE)
+    if (!is.numeric(probs) || length(probs) != 3 || any(probs < 0 | probs > 1) ||
+        is.unsorted(probs, strictly = TRUE))
+        stop("`probs` must be three increasing quantile levels in [0, 1] (lower, centre, upper).",
+             call. = FALSE)
     imp <- simplify2array(lapply(object, `[[`, "impact"))     # n x n x draws
     n <- dim(imp)[1]
     vn <- attr(object, "var_names"); if (is.null(vn)) vn <- paste0("Var ", seq_len(n))

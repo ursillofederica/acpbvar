@@ -12,6 +12,10 @@
   order from the draws: `collect_irfs(accepted, H = 12)` is enough, and `n`
   and `p`, if given, are checked against the draws. Existing calls are
   unaffected.
+* `build_s2()` and `optim_hyper()` accept the objects of the previous steps
+  whole: `s2 <- build_s2(dat)` and `optim_hyper(dat, s2)`, with the lag
+  order read from `dat`. The 0.2.0 calls with `dat$y_list`, `dat$X_list`
+  and `s2$s2` still work.
 * Every object returned to the user now has a class with `print()` and
   `summary()` methods: `build_yX()` returns an `"acpbvar_data"`, `build_s2()`
   an `"acpbvar_s2"`, `optim_hyper()` an `"acpbvar_hyper"` (the lists keep
@@ -49,7 +53,10 @@
 * New `plot()` method for the posterior: contour plot of the log marginal
   likelihood around the Empirical Bayes hyperparameters and profiles of
   `kappa1` and `kappa2`, relative to the optimum, with a warning if the grid
-  finds a higher value than the optimiser.
+  finds a higher value than the optimiser. Where the maximum over the other
+  hyperparameter lies on the edge of the grid, the profile is only a lower
+  bound: those stretches are drawn dashed and returned in `at_edge`. The
+  number of grid points is set by `n_grid`.
 * `post_sim()` and `build_yX()` accept a data frame with numeric columns or
   a multivariate time series, besides a matrix; variable names default to
   the column names of `Y`. `fitted()` and `residuals()` return a time series
@@ -65,6 +72,11 @@
   `as.data.frame()` turns impulse responses into a long data frame with the
   posterior mean and quantiles by variable, shock and horizon, or every draw
   with `draws = TRUE`.
+* New `as.data.frame()` for the posterior: the VAR coefficients in long
+  format by equation and regressor, in reduced form or in the structural
+  A-form (`form =`), with the posterior mean and quantiles or every draw
+  with `draws = TRUE`, from which any function of the coefficients can be
+  computed.
 * Console output restyled with a common layout (header, aligned fields and
   tables, a hint on the next step), using the cli package (new dependency).
 * `print()` on impulse responses counted the horizons `0, ..., H` as `H`

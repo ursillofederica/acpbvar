@@ -33,6 +33,43 @@ test_that("coef returns the posterior summary of the reduced and structural coef
     expect_error(coef(post, form = "A"), "should be one of")
 })
 
+test_that("as.data.frame() on the posterior matches coef and the draws", {
+    d  <- rf_draws(post)
+    cf <- coef(post)
+    df <- as.data.frame(post)
+    expect_equal(nrow(df), 3 * 7)
+    expect_named(df, c("equation", "regressor", "mean", "q5", "q16", "q50", "q84", "q95"))
+    expect_equal(levels(df$regressor), colnames(cf))
+    expect_equal(df$mean, as.vector(t(cf)))                         # equation by equation
+    expect_equal(df$q50, as.vector(t(coef(post, stat = "median"))))
+    i <- df$equation == sim$var_names[2] & df$regressor == paste0(sim$var_names[3], ".l2")
+    expect_equal(df$q5[i], unname(quantile(d$B_rf[2, 1 + 3 + 3, ], 0.05)))
+
+    dd <- as.data.frame(post, draws = TRUE)
+    expect_equal(nrow(dd), 3 * 7 * post$spec$R)
+    expect_named(dd, c("equation", "regressor", "draw", "value"))
+    j <- dd$draw == 5 & dd$equation == sim$var_names[3] & dd$regressor == "const"
+    expect_equal(dd$value[j], d$B_rf[3, 1, 5])
+    w <- matrix(dd$value[dd$equation == sim$var_names[1]], ncol = 7, byrow = TRUE)   # draws x regressors
+    expect_equal(w, t(d$B_rf[1, , ]))
+
+    st <- as.data.frame(post, form = "structural", probs = 0.5)
+    expect_equal(nrow(st), 3 + 3 * 7)                               # free elements of A, then B
+    expect_equal(table(st$matrix), table(c(rep("A", 3), rep("B", 21))), ignore_attr = TRUE)
+    sc <- coef(post, form = "structural")
+    a  <- st[st$matrix == "A", ]
+    expect_equal(as.character(a$equation), sim$var_names[c(2, 3, 3)])
+    expect_equal(as.character(a$regressor), sim$var_names[c(1, 1, 2)])
+    expect_equal(a$mean, unname(sc$A[cbind(c(2, 3, 3), c(1, 1, 2))]))
+    expect_equal(st$mean[st$matrix == "B"], as.vector(t(sc$B)))
+    expect_named(as.data.frame(post, form = "structural", draws = TRUE),
+                 c("equation", "regressor", "matrix", "draw", "value"))
+
+    expect_error(as.data.frame(post, probs = c(0.9, 0.1)), "increasing")
+    expect_error(as.data.frame(post, draws = NA), "TRUE or FALSE")
+    expect_error(as.data.frame(post, form = "A"), "should be one of")
+})
+
 test_that("coef recovers the coefficients of the simulated process", {
     s  <- simulate_var_example(n_obs = 2000, seed = 11)
     pp <- post_sim(s$Y, p = 1L, R = 200L, seed = 2, verbose = FALSE)
@@ -95,7 +132,7 @@ test_that("nobs is the effective sample size", {
 test_that("plot of the posterior draws the marginal likelihood surface and profiles", {
     grDevices::pdf(NULL); on.exit(grDevices::dev.off())
     op <- graphics::par("mfrow", "mar")
-    r  <- plot(post, n = 11, span = 1)
+    r  <- plot(post, n_grid = 11, span = 1)
     expect_identical(graphics::par("mfrow", "mar"), op)
     expect_equal(dim(r$log_ml), c(11, 11))
     expect_equal(r$log_ml[6, 6], post$spec$log_ml)                 # optimum at the centre of the grid
@@ -106,9 +143,25 @@ test_that("plot of the posterior draws the marginal likelihood surface and profi
     expect_equal(r$log_ml[2, 9], log_mlik_asym(post$dat$y_list, post$dat$X_list, 2L, post$spec$s2,
                                                r$grid$kappa1[2], r$grid$kappa2[9], post$spec$kappa3,
                                                post$spec$unit_root_mean, post$spec$elicit))
-    expect_warning(plot(post, n = 5, span = 0.01), NA)
-    expect_error(plot(post, n = 4), "odd integer")
+    expect_warning(plot(post, n_grid = 5, span = 0.01), NA)
+    expect_error(plot(post, n_grid = 4), "odd integer")
     expect_error(plot(post, span = 0), "positive")
+    expect_false(any(unlist(r$at_edge)))
+})
+
+test_that("plot of the posterior marks the profile as a lower bound where the other maximum leaves the grid", {
+    grDevices::pdf(NULL); on.exit(grDevices::dev.off())
+    sim_r  <- simulate_var_example(n_obs = 150, seed = 1)
+    post_r <- post_sim(sim_r$Y, p = 2L, R = 20L, seed = 1, verbose = FALSE, elicit = "reduced")
+    expect_warning(r <- plot(post_r, n_grid = 11, span = 2), NA)    # no warning: the optimum is inside the grid
+    expect_equal(lengths(r$at_edge), c(kappa1 = 11L, kappa2 = 11L))
+    expect_equal(r$at_edge$kappa1, apply(r$relative, 1, which.max) %in% c(1L, 11L))
+    expect_equal(r$at_edge$kappa2, apply(r$relative, 2, which.max) %in% c(1L, 11L))
+    expect_true(any(r$at_edge$kappa1))
+    expect_false(r$at_edge$kappa1[6])                          # exact at the optimum
+    expect_equal(which.max(r$profile$kappa1), 6L)
+    r4 <- plot(post_r, n_grid = 11, span = 4)                       # a wider grid makes the profile exact
+    expect_false(any(unlist(r4$at_edge)))
 })
 
 test_that("sufficient statistics leave the marginal likelihood unchanged", {

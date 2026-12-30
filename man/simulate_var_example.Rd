@@ -7,14 +7,14 @@
 simulate_var_example(n_obs = 200, seed = NULL, T)
 }
 \arguments{
-\item{n_obs}{Integer; number of post-burn-in observations to return.}
+\item{n_obs}{Integer; number of post-burn-in observations to return.
+Default \code{200}.}
 
 \item{seed}{Optional integer seed passed to \code{\link[=set.seed]{set.seed()}}. Default \code{NULL}
 (generator left untouched).}
 
 \item{T}{Deprecated name of \code{n_obs}, kept for code written for version
-0.2.0; it gives a warning.
-Default \code{200}.}
+0.2.0; it gives a warning.}
 }
 \value{
 A list with the following elements:

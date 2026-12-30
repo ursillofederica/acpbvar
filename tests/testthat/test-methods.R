@@ -92,6 +92,22 @@ test_that("every class has print and summary, and summaries print", {
     expect_true(all(c("kappa1", "kappa2", "log_ml", "convergence") %in% names(h)))
 })
 
+test_that("build_s2 and optim_hyper accept the objects of the previous steps whole", {
+    dat <- build_yX(sim$Y, p = 2L)
+    s2_old <- build_s2(dat$y_list)
+    s2_new <- build_s2(dat)
+    expect_identical(s2_new, s2_old)
+    h_old <- optim_hyper(dat$y_list, dat$X_list, p = 2L, s2 = s2_old$s2)
+    expect_identical(optim_hyper(dat, s2_new), h_old)
+    expect_identical(optim_hyper(dat, s2 = s2_new), h_old)
+    expect_identical(optim_hyper(dat, s2_new$s2, p = 2L), h_old)
+    expect_identical(optim_hyper(dat$y_list, dat$X_list, p = 2L, s2 = s2_new), h_old)
+    expect_equal(optim_hyper(dat, s2_new, elicit = "reduced")$elicit, "reduced")
+    expect_error(optim_hyper(dat, s2_new, p = 1L), "does not match the lag order")
+    expect_error(optim_hyper(dat), "`s2` is missing")
+    expect_error(optim_hyper(dat, dat$X_list, s2 = s2_new), "give `s2` only")
+})
+
 test_that("summary of the accepted draws reports the identified impact quantiles", {
     s <- summary(acc)
     imp <- simplify2array(lapply(acc, `[[`, "impact"))
