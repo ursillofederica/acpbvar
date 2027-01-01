@@ -129,6 +129,15 @@ test_that("the deprecated argument name `mcmc` still works, with a warning", {
     expect_identical(acc_old2, acc_new)
 })
 
+test_that("collect_irfs() takes the horizon as second positional argument", {
+    sim  <- simulate_var_example(n_obs = 120, seed = 1)
+    post <- post_sim(sim$Y, p = 1L, R = 50L, seed = 1, verbose = FALSE)
+    S    <- rbind(c(1, -1, 0), c(1, 1, 0), c(-1, -1, 1))
+    acc  <- sign_restrict(post, S, max_tries = 500L, verbose = FALSE, seed = 1)
+    expect_identical(collect_irfs(acc, 4L), collect_irfs(acc, H = 4L))
+    expect_identical(dim(collect_irfs(acc, 4L))[2], 5L)
+})
+
 test_that("collect_irfs() and compute_irf() read n and p from the draws", {
     sim  <- simulate_var_example(n_obs = 80L, seed = 2L)
     post <- post_sim(sim$Y, p = 2L, R = 5L, seed = 2L)

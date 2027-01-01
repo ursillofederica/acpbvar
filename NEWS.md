@@ -9,9 +9,11 @@
   also be turned off globally with `options(acpbvar.progress = FALSE)` (the old
   option `mcmc.pb` is still read).
 * `collect_irfs()` and `compute_irf()` read the number of variables and the lag
-  order from the draws: `collect_irfs(accepted, H = 12)` is enough, and `n`
-  and `p`, if given, are checked against the draws. Existing calls are
-  unaffected.
+  order from the draws, and `n` and `p`, if given, are checked against them.
+  The horizon is now the second argument of `collect_irfs()`:
+  `collect_irfs(accepted, 12)` is enough. Calls that pass `n` and `p` by
+  position, as in 0.2.0 (`collect_irfs(accepted, 3, 2, 12)`), must now name
+  them; calls with named arguments are unaffected.
 * `build_s2()` and `optim_hyper()` accept the objects of the previous steps
   whole: `s2 <- build_s2(dat)` and `optim_hyper(dat, s2)`, with the lag
   order read from `dat`. The 0.2.0 calls with `dat$y_list`, `dat$X_list`

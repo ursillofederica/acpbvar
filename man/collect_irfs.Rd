@@ -4,15 +4,15 @@
 \alias{collect_irfs}
 \title{Collect impulse responses across accepted draws}
 \usage{
-collect_irfs(accepted, n = NULL, p = NULL, H, cumulative = FALSE)
+collect_irfs(accepted, H, n = NULL, p = NULL, cumulative = FALSE)
 }
 \arguments{
 \item{accepted}{The list of accepted draws returned by \code{\link[=sign_restrict]{sign_restrict()}}.}
 
+\item{H}{Maximum impulse-response horizon.}
+
 \item{n, p}{Optional, as in \code{\link[=compute_irf]{compute_irf()}}: by default they are read from
 the draws in \code{accepted}; if given, they must match them.}
-
-\item{H}{Maximum impulse-response horizon.}
 
 \item{cumulative}{Which responses to cumulate over the horizons, draw by
 draw: \code{FALSE} (default) none, \code{TRUE} all variables, or the names or

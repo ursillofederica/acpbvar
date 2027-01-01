@@ -95,7 +95,7 @@ compute_irf <- function(impact, B_rf, n = NULL, p = NULL, H) {
 #' # if output and inflation were in differences: responses of their levels
 #' irfs_c <- collect_irfs(acc, H = 8L, cumulative = c(1, 2))
 #' @export
-collect_irfs <- function(accepted, n = NULL, p = NULL, H, cumulative = FALSE) {
+collect_irfs <- function(accepted, H, n = NULL, p = NULL, cumulative = FALSE) {
 
     check_accepted(accepted)
     if (is.null(n)) n <- nrow(accepted[[1]]$impact)
