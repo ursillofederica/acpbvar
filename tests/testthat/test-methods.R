@@ -40,13 +40,16 @@ test_that("print methods run and mention the key quantities", {
 test_that("summary returns the same quantiles as a manual computation", {
     s <- summary(irfs, vars = "output", shocks = "monetary", horizons = c(0, 3, 6))
     expect_s3_class(s, "summary.acpbvar_irf")
-    manual <- apply(irfs[1, c(1, 4, 7), 3, ], 1, quantile, probs = c(0.16, 0.5, 0.84))
+    manual <- apply(irfs[1, c(1, 4, 7), 3, ], 1, quantile, probs = c(0.05, 0.16, 0.5, 0.84, 0.95))
     expect_equal(unname(s$monetary$output), unname(manual))
+    expect_equal(rownames(s$monetary$output), c("5%", "16%", "50%", "84%", "95%"))   # the bands of plot()
+    s3 <- summary(irfs, vars = 1L, shocks = 3L, horizons = 0, probs = c(0.16, 0.5, 0.84))
+    expect_equal(rownames(s3[[1]][[1]]), c("16%", "50%", "84%"))
     expect_equal(colnames(s$monetary$output), c("h0", "h3", "h6"))
     expect_output(print(s), "Response of output to monetary")
     # integer selection and default horizons
     s2 <- summary(irfs, vars = 2L, shocks = 1L)
-    expect_equal(dim(s2$supply$inflation), c(3, 7))
+    expect_equal(dim(s2$supply$inflation), c(5, 7))
     expect_error(summary(irfs, horizons = 9), "between 0 and 6")
     expect_error(summary(irfs, vars = "price"), "not found")
 })

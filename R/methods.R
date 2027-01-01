@@ -21,7 +21,8 @@
 #' @param probs Quantiles to report. For `summary` on the posterior and on
 #'   the accepted draws: three levels (lower, centre, upper), default
 #'   `c(0.05, 0.5, 0.95)`; on impulse responses, any levels, default
-#'   `c(0.16, 0.5, 0.84)`.
+#'   `c(0.05, 0.16, 0.5, 0.84, 0.95)`: the median and the bounds of the 68%
+#'   and 90% bands that `plot()` draws.
 #' @param vars,shocks Variables and shocks to summarise or plot: integer
 #'   indices or names. Default `NULL` means all.
 #' @param digits Number of digits when printing a summary.
@@ -206,7 +207,7 @@ print.acpbvar_irf <- function(x, ...) {
 
 #' @rdname acpbvar-methods
 #' @export
-summary.acpbvar_irf <- function(object, horizons = NULL, probs = c(0.16, 0.5, 0.84),
+summary.acpbvar_irf <- function(object, horizons = NULL, probs = c(0.05, 0.16, 0.5, 0.84, 0.95),
                                 vars = NULL, shocks = NULL, ...) {
     if (!is.numeric(probs) || any(probs < 0 | probs > 1))
         stop("`probs` must be quantile levels in [0, 1].", call. = FALSE)

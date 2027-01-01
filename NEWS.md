@@ -23,6 +23,10 @@
   for the posterior (specification, hyperparameters, posterior of the
   structural error variances) and for the accepted draws (acceptance and the
   identified impact responses, posterior median and band).
+* `summary()` on impulse responses reports by default the quantiles
+  `c(0.05, 0.16, 0.5, 0.84, 0.95)`, the median and the bounds of the 68% and
+  90% bands that `plot()` draws (formerly `c(0.16, 0.5, 0.84)`; pass `probs`
+  for the 0.2.0 output).
 * Impulse-response figures redrawn: nested 68% and 90% credible bands by
   default (`bands =`), light grid, horizon axis label, legend below the
   panels. `layout = "matrix"` puts shocks in columns and variables in rows

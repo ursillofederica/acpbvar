@@ -31,7 +31,7 @@
 \method{summary}{acpbvar_irf}(
   object,
   horizons = NULL,
-  probs = c(0.16, 0.5, 0.84),
+  probs = c(0.05, 0.16, 0.5, 0.84, 0.95),
   vars = NULL,
   shocks = NULL,
   ...
@@ -55,7 +55,8 @@ reduced-form coefficients are tabulated, as names or indices. Default
 \item{probs}{Quantiles to report. For \code{summary} on the posterior and on
 the accepted draws: three levels (lower, centre, upper), default
 \code{c(0.05, 0.5, 0.95)}; on impulse responses, any levels, default
-\code{c(0.16, 0.5, 0.84)}.}
+\code{c(0.05, 0.16, 0.5, 0.84, 0.95)}: the median and the bounds of the 68\%
+and 90\% bands that \code{plot()} draws.}
 
 \item{digits}{Number of digits when printing a summary.}
 
