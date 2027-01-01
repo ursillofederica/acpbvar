@@ -54,16 +54,17 @@ check_sign <- function(impact, S, n_id, tol = 1e-12) {
 #'   the rotation beyond `n_id` are left unrestricted and unlabelled.
 #' @param method `"per_draw"` (default) or `"joint"`. With `"per_draw"`, up to
 #'   `max_tries` rotations are tried for each posterior draw and the draw is
-#'   kept with the first admissible one: the posterior of the reduced form is
-#'   left unchanged (draws whose identified set is empty are dropped), and the
-#'   rotation is uniform within the identified set of each draw. With
-#'   `"joint"`, a single rotation is drawn for each posterior draw and the draw
-#'   is discarded if it fails, as in the replication code of Chan (2022):
-#'   reduced-form draws are then reweighted by the size of their identified
-#'   set. Chan (2022, footnote 13) describes both implementations. Under
-#'   `"joint"` the number of accepted draws is random and typically much
-#'   smaller than `R`; `max_tries` is ignored. Other R packages (BVAR,
-#'   bsvarSIGNs) use the per-draw search.
+#'   kept with the first admissible one, or dropped if none is found: if `p_r`
+#'   is the probability that one candidate satisfies the restrictions for draw
+#'   `r`, the draw is kept with probability `1 - (1 - p_r)^max_tries`, close to
+#'   one when `max_tries` is large, and the rotation is uniform within the
+#'   identified set of each kept draw. With `"joint"`, a single rotation is
+#'   drawn for each posterior draw and the draw is discarded if it fails, as in
+#'   the replication code of Chan (2022): the draw is kept with probability
+#'   `p_r`, so reduced-form draws are reweighted by the size of their
+#'   identified set. Chan (2022, footnote 13) describes both implementations.
+#'   Under `"joint"` the number of accepted draws is random and typically much
+#'   smaller than `R`; `max_tries` is ignored.
 #' @param horizons Non-negative integer. Sign restrictions are imposed on the
 #'   impulse responses at horizons `0, 1, ..., horizons`; the default `0L`
 #'   restricts the impact matrix only. Responses at later horizons are

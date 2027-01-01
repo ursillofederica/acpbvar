@@ -198,9 +198,11 @@ Partial identification works the same way: the matrix or array `S` has
 
 The default is `method = "per_draw"`, which searches up to `max_tries`
 rotations for each draw from the posterior and keeps the first one that
-satisfies the constraints. In this case the reduced-form posterior is left
-untouched, and Q is uniform within the set identified by each posterior
-draw. The alternative is `method = "joint"`, which draws a single rotation
+satisfies the constraints. In this case a draw is dropped only if no
+admissible rotation is found within `max_tries`, which is rare when
+`max_tries` is large relative to the difficulty of the restrictions; the
+accepted draws keep equal weight, and Q is uniform within the set identified
+by each posterior draw. The alternative is `method = "joint"`, which draws a single rotation
 per sample and discards the draw if that rotation does not pass. As in the
 replication code of Chan (2022), the reduced-form draws are implicitly
 reweighted by the size of their identified set. In this case far fewer draws

@@ -40,16 +40,17 @@ identified set is empty cost \code{max_tries} candidates each.}
 
 \item{method}{\code{"per_draw"} (default) or \code{"joint"}. With \code{"per_draw"}, up to
 \code{max_tries} rotations are tried for each posterior draw and the draw is
-kept with the first admissible one: the posterior of the reduced form is
-left unchanged (draws whose identified set is empty are dropped), and the
-rotation is uniform within the identified set of each draw. With
-\code{"joint"}, a single rotation is drawn for each posterior draw and the draw
-is discarded if it fails, as in the replication code of Chan (2022):
-reduced-form draws are then reweighted by the size of their identified
-set. Chan (2022, footnote 13) describes both implementations. Under
-\code{"joint"} the number of accepted draws is random and typically much
-smaller than \code{R}; \code{max_tries} is ignored. Other R packages (BVAR,
-bsvarSIGNs) use the per-draw search.}
+kept with the first admissible one, or dropped if none is found: if \code{p_r}
+is the probability that one candidate satisfies the restrictions for draw
+\code{r}, the draw is kept with probability \code{1 - (1 - p_r)^max_tries}, close to
+one when \code{max_tries} is large, and the rotation is uniform within the
+identified set of each kept draw. With \code{"joint"}, a single rotation is
+drawn for each posterior draw and the draw is discarded if it fails, as in
+the replication code of Chan (2022): the draw is kept with probability
+\code{p_r}, so reduced-form draws are reweighted by the size of their
+identified set. Chan (2022, footnote 13) describes both implementations.
+Under \code{"joint"} the number of accepted draws is random and typically much
+smaller than \code{R}; \code{max_tries} is ignored.}
 
 \item{max_tries}{Maximum number of \code{Q} candidates per posterior draw before
 moving on. Default \code{10000}. Draws for which no rotation
